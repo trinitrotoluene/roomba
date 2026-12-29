@@ -3,7 +3,7 @@
 <!-- The program shows the part about its own version in Settings, under About, as plain text: a heading that is the version alone, and
 one line for each thing. -->
 
-## Next
+## 0.9.0
 
 - This is the first public version. It shows RumTerm above the game. You need a RumTerm account
 - This is a beta. If something does not work, write about it on Discord
