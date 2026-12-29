@@ -1,0 +1,87 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "RumTerm Overlay",
+  "mainBinaryName": "rumterm-overlay",
+  "identifier": "app.rumbagh.overlay",
+  "build": {
+    "beforeDevCommand": "pnpm dev:ui",
+    "beforeBuildCommand": "pnpm build:ui",
+    "devUrl": "http://localhost:1420",
+    "frontendDist": "../ui/dist"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [],
+    "security": {
+      "capabilities": ["overlay", "lookup", "settings"],
+      "csp": "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https://cdn.rumbagh.app; connect-src ipc: http://ipc.localhost; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'; sandbox allow-scripts allow-same-origin",
+      "devCsp": "default-src 'none'; script-src 'self' http://localhost:1420; style-src 'self' http://localhost:1420; font-src 'self' http://localhost:1420; img-src 'self' http://localhost:1420 https://cdn.rumbagh.app; connect-src ipc: http://ipc.localhost http://localhost:1420 ws://localhost:1420; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'",
+      "headers": {
+        "Permissions-Policy": {
+          "accelerometer": "()",
+          "ambient-light-sensor": "()",
+          "bluetooth": "()",
+          "camera": "()",
+          "clipboard-read": "()",
+          "clipboard-write": "()",
+          "display-capture": "()",
+          "encrypted-media": "()",
+          "fullscreen": "()",
+          "geolocation": "()",
+          "gyroscope": "()",
+          "hid": "()",
+          "idle-detection": "()",
+          "keyboard-map": "()",
+          "local-fonts": "()",
+          "magnetometer": "()",
+          "microphone": "()",
+          "midi": "()",
+          "payment": "()",
+          "picture-in-picture": "()",
+          "publickey-credentials-create": "()",
+          "publickey-credentials-get": "()",
+          "screen-wake-lock": "()",
+          "serial": "()",
+          "usb": "()",
+          "web-share": "()",
+          "window-management": "()"
+        }
+      },
+      "freezePrototype": true,
+      "assetProtocol": { "enable": false }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "",
+      "requireSignedVersion": true,
+      "windows": { "installMode": "passive" }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "RumTerm",
+    "shortDescription": "Alerts, gathering and item lookup over BitCraft Online",
+    "copyright": "Copyright (c) 2026 trinitrotoluene",
+    "licenseFile": "../TERMS.txt",
+    "resources": {
+      "../TERMS.txt": "Terms.txt",
+      "../node_modules/@fontsource-variable/roboto-mono/LICENSE": "Roboto Mono license.txt",
+      "../node_modules/@fontsource-variable/onest/LICENSE": "Onest license.txt",
+      "../node_modules/@fontsource-variable/josefin-sans/LICENSE": "Josefin Sans license.txt"
+    },
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper" },
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "sidebarImage": "installer/sidebar.bmp",
+        "headerImage": "installer/header.bmp",
+        "installerHooks": "installer/hooks.nsh"
+      }
+    }
+  }
+}

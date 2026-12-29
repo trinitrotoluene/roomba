@@ -1,0 +1,12 @@
+query SearchStores($search: String!) {
+  searchStores(search: $search) {
+    slug
+    name
+    home {
+      claimName
+      region
+      __typename
+    }
+    __typename
+  }
+}

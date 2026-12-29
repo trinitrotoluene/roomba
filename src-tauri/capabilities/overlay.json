@@ -1,0 +1,24 @@
+{
+  "identifier": "overlay",
+  "description": "What the overlay window may ask of the app",
+  "windows": ["overlay"],
+  "permissions": [
+    "allow-get-view",
+    "allow-get-screens",
+    "allow-tell-screens",
+    "allow-report-problem",
+    "allow-dismiss-notices",
+    "allow-end-session",
+    "allow-start-session",
+    "allow-open-link",
+    "allow-open-settings",
+    "allow-leave-overlay",
+    "allow-report-area",
+    "allow-save-place",
+    "allow-save-parts",
+    "allow-tell-parts",
+    "allow-get-plan",
+    "allow-open-plan",
+    "allow-pin-plan"
+  ]
+}

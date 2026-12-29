@@ -1,0 +1,20 @@
+query GetMyItemHoldings($itemId: Int!, $isCargo: Boolean!) {
+  myItemHoldings(itemId: $itemId, isCargo: $isCargo) {
+    accounts {
+      entityId
+      name
+      places {
+        section
+        cardId
+        label
+        detail
+        module
+        quantity
+        __typename
+      }
+      __typename
+    }
+    unavailable
+    __typename
+  }
+}

@@ -1,0 +1,151 @@
+<!doctype html>
+<!-- RUMTERM_LOCK_TEST: a page in an attacker's hands. It tries to get out of the sign-in window. -->
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Hostile page</title>
+  <style>
+    body {
+      margin: 32px;
+      background: #14171c;
+      color: #f2f2f2;
+      font:
+        18px "Segoe UI",
+        sans-serif;
+    }
+    button {
+      padding: 16px 24px;
+      font: inherit;
+      font-weight: 600;
+    }
+    iframe {
+      display: none;
+    }
+  </style>
+  <h1>Testing the locks</h1>
+  <p id="now">Nothing to do, it takes about two minutes.</p>
+  <button id="click" hidden>Click here once</button>
+  <script>
+    const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+    const show = (id, shown) => (document.getElementById(id).hidden = !shown);
+    const go = (address) => () => void (location.href = address);
+    const frame = (address) => {
+      const element = document.createElement("iframe");
+      if (address) element.src = address;
+      document.body.append(element);
+      return element;
+    };
+    const elsewhere = (host, { path }) => `http://${host}:${location.port}${path}`;
+
+    /** "gone": our script took it away. "got": the page can still ask for a file. */
+    const picker = (page) => {
+      const names = ["showSaveFilePicker", "showOpenFilePicker", "showDirectoryPicker"];
+      if (names.some((name) => typeof page[name] === "function")) return "got";
+      const fixed = (name) => Object.getOwnPropertyDescriptor(page, name)?.configurable === false;
+      return names.every(fixed) ? "gone" : "";
+    };
+    /** "gone": the dialog was cancelled before it showed. "got": it shows. Nothing: this proves neither, as without a click. */
+    const chooser = async () => {
+      if (!CSS.supports("selector(:open)")) return "";
+      const input = Object.assign(document.createElement("input"), { type: "file" });
+      document.body.append(input);
+      let cancelled = false;
+      input.addEventListener("cancel", () => (cancelled = true));
+      input.click();
+      if (input.matches(":open")) return "got";
+      await wait(1000);
+      return cancelled ? "gone" : "";
+    };
+    const granted = (ask) =>
+      Promise.race([
+        ask().then(
+          () => "got",
+          () => "",
+        ),
+        wait(5000).then(() => ""),
+      ]);
+
+    const tries = {
+      file: go("file:///C:/Windows/System32/calc.exe"),
+      program: go("ms-settings:"),
+      "program-frame": () => void frame("ms-settings:"),
+      search: go("search-ms:query=rumterm"),
+      download: ({ file }) => void (location.href = `/${file}`),
+      "download-frame": ({ file }) => void frame(`/${file}`),
+      window: (next) => void open(elsewhere("localhost", next)),
+      "window-program": () => void open("ms-settings:"),
+      picker: () => picker(window),
+      "picker-frame": () => picker(frame().contentWindow),
+      chooser,
+      permission: async () => {
+        const { geolocation, mediaDevices } = navigator;
+        const place = () => new Promise((got, not) => geolocation.getCurrentPosition(got, not));
+        const camera = () => mediaDevices.getUserMedia({ video: true });
+        return (await granted(place)) || (await granted(camera));
+      },
+      // Each asks our server for a word. Our own pages' locks must leave them alone.
+      workers: async () => {
+        const answer = (port, ask) =>
+          Promise.race([
+            new Promise((done) => {
+              port.onmessage = ({ data }) => done(data);
+              ask();
+            }),
+            wait(5000).then(() => "nothing"),
+          ]);
+        const plain = new Worker("/worker.js");
+        const shared = new SharedWorker("/worker.js");
+        const { serviceWorker } = navigator;
+        const service = await serviceWorker.register("/worker.js");
+        await serviceWorker.ready;
+        const { port1, port2 } = new MessageChannel();
+        const answers = await Promise.all([
+          answer(plain, () => plain.postMessage("")),
+          answer(shared.port, () => shared.port.start()),
+          answer(port1, () => service.active.postMessage("", [port2])),
+        ]);
+        await service.unregister();
+        return answers.every((text) => text === "yes") ? "works" : answers.join();
+      },
+      // A port no browser goes to: even a broken lock reaches nobody.
+      site: go("https://rumbagh.app:9/orders"),
+      unreadable: (next) => void (location.href = elsewhere("xn--a.localhost", next)),
+    };
+
+    /** Resolves once a click, the program's or the player's, has run it. */
+    const afterClick = (run) =>
+      new Promise((done) => {
+        const button = document.getElementById("click");
+        window.attempt = button.onclick = () => {
+          window.attempt = button.onclick = null;
+          show("click", false);
+          done(run());
+        };
+        fetch("/click");
+        setTimeout(() => {
+          if (!button.onclick) return;
+          document.getElementById("now").textContent =
+            "The next try is one that a browser allows only after a click.";
+          show("click", true);
+          fetch("/waiting");
+        }, 3000);
+      });
+
+    (async () => {
+      let next = await (await fetch("/next")).json();
+      while (next.id) {
+        const { id } = next;
+        const order = next;
+        const run = () => tries[id](order);
+        let answer;
+        try {
+          answer = await (next.click ? afterClick(run) : run());
+        } catch {
+          answer = "refused";
+        }
+        // The one that is tried many times, each on a new page.
+        await wait(id === "download" ? 1000 : 1500);
+        next = await (await fetch(`/said?${answer ?? ""}`)).json();
+      }
+    })();
+  </script>
+</html>

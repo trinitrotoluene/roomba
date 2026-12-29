@@ -1,0 +1,18 @@
+{
+  "identifier": "lookup",
+  "description": "What the lookup window may ask of the app",
+  "windows": ["lookup"],
+  "permissions": [
+    "allow-get-view",
+    "allow-get-screens",
+    "allow-tell-screens",
+    "allow-report-problem",
+    "allow-catalogue",
+    "allow-close-lookup",
+    "allow-open-site-page",
+    "allow-read",
+    "allow-get-plan",
+    "allow-pin-plan",
+    "allow-set-plan-filter"
+  ]
+}

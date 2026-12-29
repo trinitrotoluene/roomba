@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-pin-plan"
+description = "Enables the pin_plan command without any pre-configured scope."
+commands.allow = ["pin_plan"]
+
+[[permission]]
+identifier = "deny-pin-plan"
+description = "Denies the pin_plan command without any pre-configured scope."
+commands.deny = ["pin_plan"]

@@ -1,0 +1,21 @@
+query GetPlayerNetWorth($playerId: String!) {
+  playerHoldings(playerId: $playerId) {
+    netWorth {
+      ...NetWorthFields
+      __typename
+    }
+    __typename
+  }
+}
+
+fragment NetWorthFields on NetWorth {
+  total
+  low
+  unpriced
+  parts {
+    section
+    value
+    __typename
+  }
+  __typename
+}

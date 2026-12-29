@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-save-parts"
+description = "Enables the save_parts command without any pre-configured scope."
+commands.allow = ["save_parts"]
+
+[[permission]]
+identifier = "deny-save-parts"
+description = "Denies the save_parts command without any pre-configured scope."
+commands.deny = ["save_parts"]

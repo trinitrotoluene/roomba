@@ -1,0 +1,22 @@
+allow-dbg-in-tests = true
+allow-expect-in-tests = true
+allow-indexing-slicing-in-tests = true
+allow-panic-in-tests = true
+allow-print-in-tests = true
+allow-unwrap-in-tests = true
+
+# tao's set_focus falls back to synthesising an Alt key press, which the game may see: use platform::focus.
+# The other setters rewrite the overlay's styles and may activate it: use platform::apply_overlay.
+disallowed-methods = [
+    { path = "tauri::WebviewWindow::set_focus", reason = "may synthesise a key press; use platform::focus" },
+    { path = "tauri::Window::set_focus", reason = "may synthesise a key press; use platform::focus" },
+    { path = "tauri::WebviewWindow::set_fullscreen", reason = "none of our windows is fullscreen" },
+    { path = "tauri::Window::set_fullscreen", reason = "none of our windows is fullscreen" },
+    { path = "tauri::WebviewWindowBuilder::fullscreen", reason = "may synthesise a key press when the window is created" },
+    { path = "tauri::WebviewWindow::set_ignore_cursor_events", reason = "use platform::apply_overlay" },
+    { path = "tauri::Window::set_ignore_cursor_events", reason = "use platform::apply_overlay" },
+    { path = "tauri::WebviewWindow::set_always_on_top", reason = "use platform::apply_overlay" },
+    { path = "tauri::Window::set_always_on_top", reason = "use platform::apply_overlay" },
+    { path = "tauri::WebviewWindow::set_focusable", reason = "use platform::apply_overlay" },
+    { path = "tauri::Window::set_focusable", reason = "use platform::apply_overlay" },
+]

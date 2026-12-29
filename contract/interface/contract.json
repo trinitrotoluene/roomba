@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "reads": {
+    "CraftPlan": "beee653bd04a022c63e7043913eb6e2da93c4ebef61756623ceb5bbbf670a313",
+    "GetClaim": "b2762b52fcf2739b1a6e5334e6537004bda8f8c75e4a53f516908fa3776bbd42",
+    "GetItemMarketSummaries": "e0b21211d81468191db435f06b001a349a7bdeedb410e596b9652fe9cff719fa",
+    "GetItemRegionalPricing": "4edc81a79c15bfd4a3ae98926e2b08f572251cf6586f6e482e4ff8b4c9d58040",
+    "GetMyBuyOrders": "34900e6aeb309f98967e1a3448ee69753a4ccc038bb8c0e705f283dcbbc97e6f",
+    "GetMyClosedListings": "8530cf3adf764dc19fd02eb084ef0f641428d6e1f5d5a723ea98803f22e1a006",
+    "GetMyCrafts": "03ac2bdab72cc5e7ee7d2948f333ed59ccb6c17dae86ca553e78b3dc39764e45",
+    "GetMyGathering": "3a9fe94f6458553f5260aac2cfcd41e60c0f5fcf314df3b0dd298875879d6cdb",
+    "GetMyItemHoldings": "c445c3553ec57c6001d913a33ff4d4a09dd9c219168ba98a2113c08709e0bc62",
+    "GetMyLinkedAccounts": "361cc84488b0e13aa6ca0ae78e8a1865d592f598d8d761b4936220573cdc26e8",
+    "GetMyOrders": "e4fe00b77c24cb9c837a0560acefa8fe96f351e60683aba264cdd1c31657327d",
+    "GetMyOrdersAtMarkets": "c20205d5477b347ba47c18f4642016cec66ba3c6398798b0495a5919f02e9703",
+    "GetPlayer": "9a77978b25a2c3d0ed604640f6e2f4ecdc61eb99d1fd3204a01e3a5bdd87a4d4",
+    "GetPlayerNetWorth": "711a53a4076907f16426b5d567a387af4077dc31bbed138d0808c361f11cc779",
+    "GetPlayerSkills": "bd5faa0a471fed97282a735ed4ca7188a4de66a20e08124d6fdee35af9859eb5",
+    "MySavedCraftPlans": "957ab43cb4fe30c1fcd953a027e01f33639f3f7763e9d4a93e35e42a96489927",
+    "SavedCraftPlan": "1244d3f5c8626dc57baa026fe15d5a9f4aef542db6c454cd215f65b2c778bf6b",
+    "SearchClaims": "af45701cd78d5f38b9c7bf1a7025301f96be5378c52800249d2a68bd9d20a49a",
+    "SearchPlayers": "5fb4aee665d564d6af846d1bd53201fb9916fc2be0fbae31fd387425e09711d2",
+    "SearchStores": "82b2ee7e59934ec7004f49965cb50b0ef9dd3f94768767df25bef47a9039e162",
+    "SharedCraftPlans": "832a837cde26889637c4e47b99da9d03e779a4854aea3c9c75ee8a3ab729888c"
+  },
+  "documents": {
+    "EndSession": "cb6583cdb9d4f5c854c11ad50ea2ce56c9daaa29475aecd7c679c0bec9fa2b69",
+    "ExchangeAuthCode": "c058f8e3c6acd4a3fc625172f068c3fd856b4ae34bd57de55d6057f65d797949",
+    "GetMyAlertEvents": "971f5ada3fce9d82635cd84d95c6753ebd126dc40dfad587baa844160ba7271b",
+    "GetMyBuyOrders": "34900e6aeb309f98967e1a3448ee69753a4ccc038bb8c0e705f283dcbbc97e6f",
+    "GetMyGathering": "3a9fe94f6458553f5260aac2cfcd41e60c0f5fcf314df3b0dd298875879d6cdb",
+    "GetMyLinkedAccounts": "361cc84488b0e13aa6ca0ae78e8a1865d592f598d8d761b4936220573cdc26e8",
+    "GetMyOrders": "e4fe00b77c24cb9c837a0560acefa8fe96f351e60683aba264cdd1c31657327d",
+    "GetMyRunningGathering": "14ffc776ed007b762ffc37c790721263b26f0725c9159961aab7afc207547133",
+    "GetSearchCatalogue": "4d62bafe84e67ea51d6c0a77f2f95df025834aa82aaa2c8e6894e736e0a684d4",
+    "RefreshAccessToken": "5d46a943c91ff655bfca50cac714a5735b5f85bd4dbb6d0ac100c301ee008365",
+    "StartGathering": "74d06a3831da2efa6b1e19a695ef1e25578f49a20622e5ba0bb8b46474f76687",
+    "StopGathering": "da1f645546e1c5a32d1f17bba2e1c1acf3d91f8185a37f2fdc9bfe5a5a5ffae1"
+  },
+  "themes": [
+    {
+      "id": "rumterm",
+      "clear": 4,
+      "most": 100
+    },
+    {
+      "id": "dusk",
+      "clear": 4,
+      "most": 100
+    },
+    {
+      "id": "dawn",
+      "clear": 0,
+      "most": 40
+    },
+    {
+      "id": "contrast",
+      "clear": 0,
+      "most": 100
+    }
+  ]
+}

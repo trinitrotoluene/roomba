@@ -1,0 +1,13 @@
+query GetSearchCatalogue {
+  allItems(includeHidden: true) {
+    id
+    name
+    tier
+    rarity
+    iconAssetName
+    tag
+    hasCompendiumEntry
+    cannotListOnMarketplace
+    __typename
+  }
+}

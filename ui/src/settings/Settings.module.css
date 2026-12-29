@@ -1,0 +1,544 @@
+.window {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / 170px minmax(0, 1fr);
+  height: 100%;
+  color: var(--text);
+  color-scheme: var(--scheme);
+  font: 13px/18px var(--font);
+  background: var(--page);
+}
+
+.notice {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 8px 20px;
+  border-bottom: 1px solid var(--warn);
+}
+
+.tabs {
+  display: flex;
+  grid-row: 2;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 8px;
+  overflow-y: auto;
+  background: var(--panel-solid);
+  border-right: 1px solid var(--border);
+}
+
+.tabs button {
+  padding: 7px 10px;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.mark {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 7px;
+  vertical-align: middle;
+  background: var(--accent);
+  border-radius: 50%;
+}
+
+.tabs button:hover {
+  background: var(--hover);
+}
+
+.tabs button[aria-selected="true"] {
+  background: var(--row);
+  border-left-color: var(--accent);
+}
+
+.page {
+  grid-row: 2;
+  padding: 16px 20px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.page h1 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.page p {
+  margin: 0;
+  padding: 6px 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--row);
+}
+
+.name {
+  font-weight: 600;
+}
+
+.page .bad {
+  color: var(--bad);
+}
+
+.badly {
+  color: var(--bad);
+}
+
+.warning {
+  color: var(--warn);
+}
+
+.beside {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+  margin-left: auto;
+}
+
+.progress {
+  width: 160px;
+  height: 6px;
+  overflow: hidden;
+  background: var(--track);
+  border: 0;
+  border-radius: 3px;
+  appearance: none;
+}
+
+.progress::-webkit-progress-bar {
+  background: var(--track);
+}
+
+.progress::-webkit-progress-value {
+  background: var(--accent);
+}
+
+.news {
+  padding: 8px 0 10px;
+  border-bottom: 1px solid var(--row);
+}
+
+.news h2 {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.news ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.fact,
+.path {
+  user-select: text;
+}
+
+/* One click selects all of it, to copy. */
+.path {
+  flex-basis: 100%;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  user-select: all;
+}
+
+.path span {
+  display: inline-block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+
+.link {
+  padding: 0;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.page .credits {
+  padding-top: 14px;
+  color: var(--text-label);
+}
+
+.button,
+.choice span {
+  min-height: 28px;
+  padding: 4px 9px;
+  text-align: center;
+  white-space: nowrap;
+  background: var(--row);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.button {
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--accent);
+}
+
+.button:disabled {
+  color: var(--text-label);
+  border-color: var(--border);
+  cursor: default;
+}
+
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.pairs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.choice label {
+  position: relative;
+}
+
+/* The button drawn below it is what is seen. */
+.choice input,
+.tiles input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.choice span {
+  display: block;
+}
+
+.choice input:hover + span,
+.choice input:checked + span {
+  border-color: var(--accent);
+}
+
+.choice input:checked + span {
+  color: var(--on-button);
+  background: var(--button);
+}
+
+.choice input:focus-visible + span,
+.tiles input:focus-visible + .tile {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.switch {
+  cursor: pointer;
+}
+
+.within {
+  padding-left: 20px;
+}
+
+.within .switch > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.within .switch {
+  flex-wrap: nowrap;
+}
+
+.switch:has(:disabled),
+.switch input:disabled {
+  color: var(--text-label);
+  cursor: default;
+}
+
+.switch input {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  margin: 0;
+  background: var(--off);
+  border: 1px solid var(--text-label);
+  border-radius: 10px;
+  cursor: pointer;
+  appearance: none;
+}
+
+.switch input::before {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 12px;
+  height: 12px;
+  background: var(--text-label);
+  border-radius: 50%;
+  content: "";
+}
+
+.switch input:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.switch input:disabled,
+.switch input:checked:disabled {
+  background: var(--off);
+  border-color: var(--border);
+}
+
+.switch input:checked:disabled::before {
+  background: var(--text-label);
+}
+
+.switch input:checked::before {
+  left: 19px;
+  background: var(--page);
+}
+
+.row input[type="range"] {
+  width: 220px;
+  accent-color: var(--accent);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+  padding: 2px 0 12px;
+  border-bottom: 1px solid var(--row);
+}
+
+.tiles label {
+  position: relative;
+}
+
+/* The one that is two, with the longest name. */
+.tiles label:first-child {
+  grid-column: span 2;
+}
+
+.tile {
+  display: block;
+  padding-bottom: 5px;
+  overflow: hidden;
+  font-size: 12px;
+  text-align: center;
+  background: var(--row);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.tiles input:hover + .tile,
+.tiles input:checked + .tile {
+  border-color: var(--accent);
+}
+
+.tiles input:checked + .tile {
+  color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+/* A little of the game, and a little of the overlay on it. */
+.sky {
+  display: grid;
+  height: 62px;
+  margin-bottom: 5px;
+  padding: 7px 9px;
+  background: linear-gradient(160deg, #8ecbe8, #dff0ee 45%, #5f8f63 46%, #3e6b49);
+}
+
+.mini {
+  display: grid;
+  grid-template-rows: 1fr 15px;
+  overflow: hidden;
+  color: var(--coin);
+  text-align: left;
+  background: color-mix(in srgb, var(--panel-solid) var(--solid), transparent);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font: 13px/18px var(--font);
+}
+
+.sky > * {
+  grid-area: 1 / 1;
+}
+
+/* Of two, one lies on the other, cut from corner to corner. */
+.mini + .mini {
+  position: relative;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+
+.mini + .mini::after {
+  position: absolute;
+  inset: -1px;
+  background: linear-gradient(
+    to bottom right,
+    transparent 50%,
+    var(--border) 0 calc(50% + 1.5px),
+    transparent 0
+  );
+  content: "";
+}
+
+/* Their heads are the same, so more is seen of the rest. */
+.mini:has(+ .mini),
+.mini + .mini {
+  grid-template-rows: 25px 1fr;
+}
+
+.mini:has(+ .mini) i,
+.mini + .mini i {
+  margin-top: 8px;
+}
+
+.mini b {
+  align-self: stretch;
+  padding: 6px 8px 0;
+  font-weight: 600;
+}
+
+.mini i {
+  height: 4px;
+  margin: 5px 8px 0;
+  background: linear-gradient(90deg, var(--good) 65%, var(--track) 0);
+  border-radius: 2px;
+}
+
+/* A theme that has more than colours. */
+[data-dressed] .page h1 {
+  font-family: "Josefin Sans", "Onest", sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.mini[data-dressed] b {
+  padding-top: 5px;
+  color: var(--head-coin);
+  background: linear-gradient(var(--head), var(--head-end));
+}
+
+.window[data-dressed] :is(.button, .choice span, .tile, .part, .notice),
+.mini[data-dressed] {
+  corner-shape: bevel;
+}
+
+.partsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+
+.parts {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--row);
+  list-style: none;
+}
+
+.part {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  height: 40px;
+  background: var(--page);
+  border: 1px solid transparent;
+  border-top-color: var(--row);
+  cursor: grab;
+  transition: transform 140ms ease-out;
+  user-select: none;
+  touch-action: none;
+}
+
+.part > button {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 28px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  cursor: inherit;
+}
+
+.part path {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.part:hover > button {
+  color: var(--accent);
+}
+
+.part > span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.isOff > span {
+  color: var(--text-label);
+}
+
+/* In the hand of the mouse, or picked up by a key. */
+.held {
+  z-index: 1;
+  background: var(--row);
+  border-color: var(--accent);
+  border-radius: 4px;
+}
+
+.dragged {
+  cursor: grabbing;
+  transition: none;
+}
+
+/* All of the row's height, so that a click just beside it does the same. */
+.part .switch {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 0 0 0 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .part {
+    transition: none;
+  }
+}

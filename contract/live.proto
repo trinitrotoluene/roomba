@@ -1,0 +1,231 @@
+// The WebSocket messages we read, for reference: nothing is generated from this file. The structs are in
+// crates/core/src/live/messages.rs. Fields and messages we don't read are left out; their numbers are taken.
+syntax = "proto3";
+
+package rumterm.live;
+
+// The one message of every binary frame.
+message MarketUpdateMessage {
+  MessageType type = 1;
+  TradeExecutedMessage trade_executed = 3;
+  ClosedListingUpdateMessage closed_listing_update = 7;
+  GatheringStaminaMessage gathering_stamina = 9;
+  GatheringProgressMessage gathering_progress = 10;
+  PlanCountsMessage plan_counts = 11;
+  GatheringSessionMessage gathering_session = 12;
+  PassiveCraftsMessage passive_crafts = 13;
+}
+
+enum MessageType {
+  LISTING_UPDATE = 0;
+  TRADE_EXECUTED = 1;
+  INDEX_UPDATE = 2;
+  AUTH_RESULT = 3;
+  CHAT_MESSAGE = 4;
+  PONG = 5;
+  CLOSED_LISTING_UPDATE = 6;
+  STALL_UPDATE = 7;
+  GATHERING_STAMINA = 8;
+  GATHERING_PROGRESS = 9;
+  PLAN_COUNTS = 10;
+  GATHERING_SESSION = 11;
+  PASSIVE_CRAFTS = 12;
+}
+
+// A buy or sell order was filled, in whole or in part.
+message TradeExecutedMessage {
+  string listing_id = 1;
+  int32 item_id = 2;
+  string module = 3;
+  int32 price_per_unit = 4;
+  int32 quantity = 5;
+  int64 total_value = 6;
+  string event_type = 7; // "buy" or "sell": what the other side did
+  int64 timestamp_ms = 8;
+  string buyer_name = 9;
+  string seller_name = 10;
+  string item_name = 11;
+  bool is_cargo_item = 12;
+  string item_rarity = 13;
+  string claim_id = 14;
+  string claim_name = 15;
+  string buyer_id = 16;
+  string seller_id = 17;
+}
+
+// An order ended, or what it left was collected.
+message ClosedListingUpdateMessage {
+  string listing_id = 1;
+  string owner_id = 2;
+  string claim_id = 3;
+  int32 item_id = 4;
+  int32 quantity = 5;
+  bool is_cargo = 6;
+  string module = 7;
+  UpdateType update_type = 8;
+  string item_name = 9;
+  string claim_name = 10;
+  string owner_name = 11;
+}
+
+enum UpdateType {
+  CREATED = 0;
+  UPDATED = 1;
+  DELETED = 2;
+}
+
+// The stamina of the signed-in player's own account and of those they have linked, with or without a gathering
+// session. Sent to connections that asked for it: once as it is, then at most once a second when it changed.
+// Whole each time: an account that isn't in it has no stamina (signed out of the game).
+message GatheringStaminaMessage {
+  repeated GatheringStaminaAccount accounts = 1;
+}
+
+message GatheringStaminaAccount {
+  string entity_id = 1;
+  string username = 2;
+  int32 stamina = 3;
+  int32 max_stamina = 4;
+  // Until it runs out at the pace of about the last minute. Only while it is being drained steadily.
+  optional int32 empty_in_seconds = 5;
+  // It has just refilled after a rest. Only in the one message that tells of it.
+  optional int64 refilled_at_ms = 6;
+  // It has been next to empty for a while, with nothing that restores it. Told of as a refill is.
+  optional int64 stuck_at_ms = 7;
+  // It counts in the player's running gathering session.
+  bool in_session = 8;
+  // Its place among the player's accounts, the one signed in as first and then in the order they were linked. Its colour
+  // goes by it.
+  optional int32 place = 9;
+  // When its satiation runs out at the pace it drains; 0 once it has run out. Unset at 15 and more, or when it isn't known.
+  optional int64 starving_at_ms = 11;
+}
+
+// What the accounts of the player's running gathering session craft, and the XP they gain. Sent to connections that asked
+// for it: once as it is, then at most once a second when it changed. Whole each time, and empty once the session ended.
+message GatheringProgressMessage {
+  repeated GatheringProgressAccount accounts = 1;
+}
+
+message GatheringProgressAccount {
+  string entity_id = 1;
+  optional int32 place = 2; // as in GatheringStaminaAccount
+  // The skill that gained XP last. None: it crafted, and gained none yet.
+  optional int32 skill = 3;
+  string skill_name = 4;
+  int64 xp = 5; // of that skill, in the session
+  optional int64 xp_per_hour = 6; // lately; none: too early to say
+  optional int64 xp_at_ms = 7;
+  // None before its first step in the session. A finished one stays until the first step of the next.
+  GatheringProgressCraft craft = 8;
+}
+
+message GatheringProgressCraft {
+  string craft_id = 1;
+  int32 item_id = 3; // its main output
+  bool is_cargo = 4;
+  int32 quantity = 5; // what the whole craft gives of it
+  int32 progress = 6; // of the whole craft, whoever worked on it
+  int32 total = 7;
+  optional int32 seconds_left = 8; // at the account's own pace; none: too early to say
+  optional string owner_name = 9; // none: their own
+  int64 step_at_ms = 10; // the account's last step
+  optional int64 finished_at_ms = 11;
+  optional int64 xp_left = 12; // what the account gains if it does all the rest, an estimate; none: none, or not known
+  optional int32 level = 13; // now and then, if that brings a new one
+  optional int32 level_after = 14;
+  optional double level_part = 15; // else its part of the present one, 0.18 for 18%; none at the last level
+  repeated GatheringProgressOutput outputs = 16; // all that the whole craft gives, the main output first; empty when that is all
+}
+
+message GatheringProgressOutput {
+  int32 item_id = 1;
+  bool is_cargo = 2;
+  int32 quantity = 3; // as a plan counts it, with middle luck: 0 for a main output that most likely gives none
+}
+
+// How the items of one craft plan stand, for a connection that named it in "plan": another takes its place. At once as they are
+// (once the server knows what the player holds), then at most once a second when they changed. Whole each time.
+message PlanCountsMessage {
+  string slug = 1;
+  int32 revision = 2;
+  bool gone = 3; // deleted, or no longer shared
+  repeated PlanCount items = 4;
+}
+
+message PlanCount {
+  string item = 1; // the key of the costing's row: "123", "cargo:123"
+  double needed = 2;
+  double covered = 3; // held, left over from other steps, or owned
+  double to_make = 4; // made or unpacked; the rest is bought
+  double held = 5; // in all the places the plan counts
+  double in_crafts = 6; // of that, not collected yet
+  double growing = 7; // of in_crafts, what grows or can be harvested
+}
+
+// The player's running gathering session. Sent to connections that asked for it: at once as it is, also when none runs, then as
+// it starts, ends or changes, at most once a second, and every 30 seconds while it runs.
+message GatheringSessionMessage {
+  optional string id = 1; // none: none runs
+  int64 elapsed_seconds = 2;
+  int64 tracked_seconds = 3;
+  optional double worth = 4;
+  optional double hourly = 5;
+  repeated SessionItem items = 6;
+}
+
+message SessionItem {
+  int32 item_id = 1;
+  bool is_cargo = 2;
+  int64 quantity = 3;
+  optional double worth = 4; // of the whole quantity
+}
+
+// The passive crafts of the player's accounts, with a session or without one. Sent to connections that asked for them: at once
+// as they are, also when there are none, then at most once a second when they changed. Whole each time.
+message PassiveCraftsMessage {
+  repeated PassiveCrafts crafts = 1;
+  repeated Growing growing = 2;
+}
+
+// What an account has placed: crops, traps, collectors. One for each account and placed_id.
+message Growing {
+  string entity_id = 1;
+  optional int32 place = 2; // as in GatheringStaminaAccount
+  int32 placed_id = 3; // the placeable that placing it makes
+  int32 item_id = 4; // what it mainly gives
+  bool is_cargo = 5;
+  int32 growing = 6; // how many things, not items
+  int32 waiting = 7; // for something to be done, such as watering
+  int32 ready = 8; // not harvested yet
+  optional int32 needs_item_id = 9; // what most of those waiting need, if that is known; an older server: what all of them need
+  bool needs_is_cargo = 10;
+  optional int64 next_at_ms = 11; // when the next one's growth ends; none: not known
+  optional int64 last_at_ms = 12;
+  // What those waiting need, in a steady order. Those of which it isn't known are in waiting alone. An older server sends none.
+  repeated GrowingNeed needs = 13;
+}
+
+message GrowingNeed {
+  int32 item_id = 1;
+  bool is_cargo = 2;
+  int32 count = 3; // of the things that need it
+}
+
+// One for each account, building and recipe.
+message PassiveCrafts {
+  string entity_id = 1;
+  optional int32 place = 2; // as in GatheringStaminaAccount
+  string building_id = 3;
+  string building_name = 4;
+  int32 recipe_id = 5;
+  int32 item_id = 6; // its main output
+  bool is_cargo = 7;
+  int32 quantity = 8; // what one craft gives
+  int32 queued = 9;
+  int32 running = 10;
+  int32 done = 11; // not collected yet
+  optional int64 next_at_ms = 12; // when the next one will be done
+  optional int64 last_at_ms = 13;
+  optional int64 done_at_ms = 14; // when the newest of those done was
+}

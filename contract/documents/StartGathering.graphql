@@ -1,0 +1,3 @@
+mutation StartGathering($accounts: [String!]!) {
+  startGathering(accounts: $accounts)
+}

@@ -1,0 +1,51 @@
+{
+  "myItemHoldings": {
+    "unavailable": 0,
+    "accounts": [
+      {
+        "entityId": "9107199254740993001",
+        "name": "Wrenna",
+        "places": [
+          {
+            "section": "PERSON",
+            "cardId": null,
+            "label": null,
+            "detail": null,
+            "module": null,
+            "quantity": 212
+          },
+          {
+            "section": "DEPLOYABLES",
+            "cardId": "d1",
+            "label": "Exquisite Raft",
+            "detail": "Cargo",
+            "module": null,
+            "quantity": 40
+          },
+          {
+            "section": "BANK",
+            "cardId": "b1",
+            "label": "Harbour Bank",
+            "detail": null,
+            "module": "idc-14",
+            "quantity": 360
+          }
+        ]
+      },
+      {
+        "entityId": "9107199254740993002",
+        "name": "Miri",
+        "places": [
+          {
+            "section": "BANK",
+            "cardId": "b2",
+            "label": "Harbour Bank",
+            "detail": null,
+            "module": "idc-3",
+            "quantity": 18
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,380 @@
+{
+  "itemMarketSummaries": [
+    {
+      "itemId": 1090004,
+      "isCargo": false,
+      "lastPrice": 3,
+      "vwap": 3,
+      "changePercent": 1.5,
+      "volume24h": 7929
+    },
+    {
+      "itemId": 1050001,
+      "isCargo": false,
+      "lastPrice": 3,
+      "vwap": 3,
+      "changePercent": 1.5,
+      "volume24h": 6848
+    },
+    {
+      "itemId": 1010001,
+      "isCargo": false,
+      "lastPrice": 3,
+      "vwap": 3,
+      "changePercent": 1.5,
+      "volume24h": 5767
+    },
+    {
+      "itemId": 2020003,
+      "isCargo": false,
+      "lastPrice": 12,
+      "vwap": 12,
+      "changePercent": 1.5,
+      "volume24h": 4686
+    },
+    {
+      "itemId": 2070006,
+      "isCargo": false,
+      "lastPrice": 12,
+      "vwap": 12,
+      "changePercent": 1.5,
+      "volume24h": 2524
+    },
+    {
+      "itemId": 2010001,
+      "isCargo": false,
+      "lastPrice": 12,
+      "vwap": 12,
+      "changePercent": 1.5,
+      "volume24h": 1443
+    },
+    {
+      "itemId": 3020003,
+      "isCargo": false,
+      "lastPrice": 27,
+      "vwap": 27,
+      "changePercent": 1.5,
+      "volume24h": 362
+    },
+    {
+      "itemId": 3090004,
+      "isCargo": false,
+      "lastPrice": 27,
+      "vwap": 27,
+      "changePercent": 1.5,
+      "volume24h": 8281
+    },
+    {
+      "itemId": 3010001,
+      "isCargo": false,
+      "lastPrice": 27,
+      "vwap": 27,
+      "changePercent": 1.5,
+      "volume24h": 6119
+    },
+    {
+      "itemId": 4020003,
+      "isCargo": false,
+      "lastPrice": 48,
+      "vwap": 48,
+      "changePercent": 1.5,
+      "volume24h": 5038
+    },
+    {
+      "itemId": 4090004,
+      "isCargo": false,
+      "lastPrice": 48,
+      "vwap": 48,
+      "changePercent": 1.5,
+      "volume24h": 3957
+    },
+    {
+      "itemId": 4070006,
+      "isCargo": false,
+      "lastPrice": 48,
+      "vwap": 48,
+      "changePercent": 1.5,
+      "volume24h": 2876
+    },
+    {
+      "itemId": 5020003,
+      "isCargo": false,
+      "lastPrice": 75,
+      "vwap": 75,
+      "changePercent": 1.5,
+      "volume24h": 714
+    },
+    {
+      "itemId": 5090004,
+      "isCargo": false,
+      "lastPrice": 75,
+      "vwap": 75,
+      "changePercent": 1.5,
+      "volume24h": 8633
+    },
+    {
+      "itemId": 5050001,
+      "isCargo": false,
+      "lastPrice": 75,
+      "vwap": 75,
+      "changePercent": 1.5,
+      "volume24h": 7552
+    },
+    {
+      "itemId": 5010001,
+      "isCargo": false,
+      "lastPrice": 75,
+      "vwap": 75,
+      "changePercent": 1.5,
+      "volume24h": 6471
+    },
+    {
+      "itemId": 6090004,
+      "isCargo": false,
+      "lastPrice": 108,
+      "vwap": 108,
+      "changePercent": 1.5,
+      "volume24h": 4309
+    },
+    {
+      "itemId": 6070006,
+      "isCargo": false,
+      "lastPrice": 108,
+      "vwap": 108,
+      "changePercent": 1.5,
+      "volume24h": 3228
+    },
+    {
+      "itemId": 6010001,
+      "isCargo": false,
+      "lastPrice": 108,
+      "vwap": 108,
+      "changePercent": 1.5,
+      "volume24h": 2147
+    },
+    {
+      "itemId": 7020003,
+      "isCargo": false,
+      "lastPrice": 147,
+      "vwap": 147,
+      "changePercent": 1.5,
+      "volume24h": 1066
+    },
+    {
+      "itemId": 7050001,
+      "isCargo": false,
+      "lastPrice": 147,
+      "vwap": 147,
+      "changePercent": 1.5,
+      "volume24h": 7904
+    },
+    {
+      "itemId": 7010001,
+      "isCargo": false,
+      "lastPrice": 147,
+      "vwap": 147,
+      "changePercent": 1.5,
+      "volume24h": 6823
+    },
+    {
+      "itemId": 8020003,
+      "isCargo": false,
+      "lastPrice": 192,
+      "vwap": 192,
+      "changePercent": 1.5,
+      "volume24h": 5742
+    },
+    {
+      "itemId": 8090004,
+      "isCargo": false,
+      "lastPrice": 192,
+      "vwap": 192,
+      "changePercent": 1.5,
+      "volume24h": 4661
+    },
+    {
+      "itemId": 8010001,
+      "isCargo": false,
+      "lastPrice": 192,
+      "vwap": 192,
+      "changePercent": 1.5,
+      "volume24h": 2499
+    },
+    {
+      "itemId": 9020003,
+      "isCargo": false,
+      "lastPrice": 243,
+      "vwap": 243,
+      "changePercent": 1.5,
+      "volume24h": 1418
+    },
+    {
+      "itemId": 9090004,
+      "isCargo": false,
+      "lastPrice": 243,
+      "vwap": 243,
+      "changePercent": 1.5,
+      "volume24h": 337
+    },
+    {
+      "itemId": 9050001,
+      "isCargo": false,
+      "lastPrice": 243,
+      "vwap": 243,
+      "changePercent": 1.5,
+      "volume24h": 8256
+    },
+    {
+      "itemId": 10020003,
+      "isCargo": false,
+      "lastPrice": 300,
+      "vwap": 300,
+      "changePercent": 1.5,
+      "volume24h": 6094
+    },
+    {
+      "itemId": 10090004,
+      "isCargo": false,
+      "lastPrice": 300,
+      "vwap": 300,
+      "changePercent": 1.5,
+      "volume24h": 5013
+    },
+    {
+      "itemId": 10070006,
+      "isCargo": false,
+      "lastPrice": 300,
+      "vwap": 300,
+      "changePercent": 1.5,
+      "volume24h": 3932
+    },
+    {
+      "itemId": 10010001,
+      "isCargo": false,
+      "lastPrice": 300,
+      "vwap": 300,
+      "changePercent": 1.5,
+      "volume24h": 2851
+    },
+    {
+      "itemId": 4000,
+      "isCargo": true,
+      "lastPrice": 48,
+      "vwap": 48,
+      "changePercent": 1.5,
+      "volume24h": 689
+    },
+    {
+      "itemId": 7000,
+      "isCargo": true,
+      "lastPrice": 147,
+      "vwap": 147,
+      "changePercent": 1.5,
+      "volume24h": 8608
+    },
+    {
+      "itemId": 10000,
+      "isCargo": true,
+      "lastPrice": 300,
+      "vwap": 300,
+      "changePercent": 1.5,
+      "volume24h": 7527
+    },
+    {
+      "itemId": 5010,
+      "isCargo": true,
+      "lastPrice": 75,
+      "vwap": 75,
+      "changePercent": 1.5,
+      "volume24h": 6446
+    },
+    {
+      "itemId": 7030,
+      "isCargo": true,
+      "lastPrice": 192,
+      "vwap": 192,
+      "changePercent": 1.5,
+      "volume24h": 4284
+    },
+    {
+      "itemId": 6020031,
+      "isCargo": false,
+      "lastPrice": 108,
+      "vwap": 108,
+      "changePercent": 1.5,
+      "volume24h": 3203
+    },
+    {
+      "itemId": 9020103,
+      "isCargo": false,
+      "lastPrice": 243,
+      "vwap": 243,
+      "changePercent": 1.5,
+      "volume24h": 2122
+    },
+    {
+      "itemId": 5090104,
+      "isCargo": false,
+      "lastPrice": 75,
+      "vwap": 75,
+      "changePercent": 1.5,
+      "volume24h": 1041
+    },
+    {
+      "itemId": 4170008,
+      "isCargo": false,
+      "lastPrice": 48,
+      "vwap": 48,
+      "changePercent": 1.5,
+      "volume24h": 7879
+    },
+    {
+      "itemId": 5170008,
+      "isCargo": false,
+      "lastPrice": 75,
+      "vwap": 75,
+      "changePercent": 1.5,
+      "volume24h": 6798
+    },
+    {
+      "itemId": 8130010,
+      "isCargo": false,
+      "lastPrice": 192,
+      "vwap": 192,
+      "changePercent": 1.5,
+      "volume24h": 5717
+    },
+    {
+      "itemId": 10130011,
+      "isCargo": false,
+      "lastPrice": 300,
+      "vwap": 300,
+      "changePercent": 1.5,
+      "volume24h": 4636
+    },
+    {
+      "itemId": 1130013,
+      "isCargo": false,
+      "lastPrice": 3,
+      "vwap": 3,
+      "changePercent": 1.5,
+      "volume24h": 2474
+    },
+    {
+      "itemId": 3110021,
+      "isCargo": false,
+      "lastPrice": 27,
+      "vwap": 27,
+      "changePercent": 1.5,
+      "volume24h": 6069
+    },
+    {
+      "itemId": 6110022,
+      "isCargo": false,
+      "lastPrice": 108,
+      "vwap": 108,
+      "changePercent": 1.5,
+      "volume24h": 4988
+    }
+  ]
+}

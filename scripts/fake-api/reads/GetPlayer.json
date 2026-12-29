@@ -1,0 +1,88 @@
+{
+  "player": [
+    {
+      "entityId": "9107199254740993001",
+      "username": "Wrenna",
+      "rating": {
+        "average": 4.6,
+        "count": 23
+      },
+      "presence": {
+        "inGame": true,
+        "lastInGame": null
+      }
+    },
+    {
+      "entityId": "9107199254740993002",
+      "username": "Miri",
+      "rating": null,
+      "presence": {
+        "inGame": false,
+        "lastInGame": "2026-12-24T19:20:00Z"
+      }
+    },
+    {
+      "entityId": "9107199254740993003",
+      "username": "Tobin",
+      "rating": {
+        "average": 3.9,
+        "count": 7
+      },
+      "presence": {
+        "inGame": false,
+        "lastInGame": "2026-12-20T08:05:00Z"
+      }
+    },
+    {
+      "entityId": "100000000000000003",
+      "username": "Bartholomew of the Outer Reaches",
+      "rating": {
+        "average": 4.9,
+        "count": 118
+      },
+      "presence": {
+        "inGame": false,
+        "lastInGame": "2026-11-02T10:00:00Z"
+      }
+    },
+    {
+      "entityId": "100000000000000004",
+      "username": "Ropemaker Ned",
+      "rating": {
+        "average": 4.2,
+        "count": 31
+      },
+      "presence": {
+        "inGame": true,
+        "lastInGame": null
+      }
+    },
+    {
+      "entityId": "100000000000000005",
+      "username": "Fenn",
+      "rating": null,
+      "presence": null
+    },
+    {
+      "entityId": "100000000000000006",
+      "username": "Rope",
+      "rating": null,
+      "presence": {
+        "inGame": true,
+        "lastInGame": null
+      }
+    },
+    {
+      "entityId": "100000000000000007",
+      "username": "Plankton",
+      "rating": {
+        "average": 5,
+        "count": 2
+      },
+      "presence": {
+        "inGame": false,
+        "lastInGame": "2026-12-25T21:44:00Z"
+      }
+    }
+  ]
+}

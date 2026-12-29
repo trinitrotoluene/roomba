@@ -1,0 +1,14 @@
+query GetPlayerSkills($playerId: String!) {
+  playerSkills(playerId: $playerId) {
+    skillId
+    name
+    category
+    level
+    xp
+    levelXp
+    nextLevelXp
+    maxLevel
+    rank
+    __typename
+  }
+}

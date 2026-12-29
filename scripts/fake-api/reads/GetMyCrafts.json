@@ -1,0 +1,133 @@
+{
+  "myCrafts": {
+    "accounts": [
+      {
+        "entityId": "9107199254740993001",
+        "name": "Wrenna"
+      },
+      {
+        "entityId": "9107199254740993002",
+        "name": "Miri"
+      }
+    ],
+    "stations": [
+      {
+        "entityId": "9107199254741001001",
+        "station": {
+          "name": "Carpentry Station",
+          "nickname": "Plank line",
+          "icon": "GeneratedIcons/Other/GeneratedIcons/Other/Buildings/Crafting/AncientCarpentryWorkstation",
+          "tier": 6,
+          "buildingId": 7001,
+          "claim": {
+            "id": "300000000000000001",
+            "name": "Fixture Harbour"
+          }
+        },
+        "crafts": [
+          {
+            "entityId": "9107199254742001001",
+            "accountId": "9107199254740993001",
+            "itemId": 6020003,
+            "isCargo": false,
+            "quantity": 40,
+            "progress": 5200,
+            "total": 12400,
+            "isReady": false
+          },
+          {
+            "entityId": "9107199254742001002",
+            "accountId": "9107199254740993002",
+            "itemId": 1020003,
+            "isCargo": false,
+            "quantity": 80,
+            "progress": 0,
+            "total": 4000,
+            "isReady": false
+          }
+        ],
+        "passive": []
+      },
+      {
+        "entityId": "9107199254741001002",
+        "station": {
+          "name": "Kiln",
+          "nickname": null,
+          "icon": "GeneratedIcons/Other/GeneratedIcons/Other/Buildings/Crafting/AncientKiln",
+          "tier": 1,
+          "buildingId": 7002,
+          "claim": {
+            "id": "300000000000000001",
+            "name": "Fixture Harbour"
+          }
+        },
+        "crafts": [],
+        "passive": [
+          {
+            "accountId": "9107199254740993001",
+            "recipeId": 1050001,
+            "itemId": 1050001,
+            "isCargo": false,
+            "quantity": 10,
+            "queued": 3,
+            "running": 1,
+            "done": 6,
+            "nextAt": null,
+            "lastAt": null
+          }
+        ]
+      },
+      {
+        "entityId": "9107199254741001003",
+        "station": {
+          "name": "Tailoring Station",
+          "nickname": null,
+          "icon": "GeneratedIcons/Other/GeneratedIcons/Other/Buildings/Crafting/AncientTailoringWorkstation",
+          "tier": 5,
+          "buildingId": 7003,
+          "claim": {
+            "id": "300000000000000002",
+            "name": "The Grand Trading Hall of the Northern Confederation"
+          }
+        },
+        "crafts": [
+          {
+            "entityId": "9107199254742001003",
+            "accountId": "9107199254740993002",
+            "itemId": 5090004,
+            "isCargo": false,
+            "quantity": 90,
+            "progress": 9000,
+            "total": 9000,
+            "isReady": true
+          }
+        ],
+        "passive": []
+      },
+      {
+        "entityId": "9107199254741001004",
+        "station": {
+          "name": "Loom",
+          "nickname": null,
+          "icon": "GeneratedIcons/Other/GeneratedIcons/Other/Buildings/Crafting/AncientLoom",
+          "tier": 1,
+          "buildingId": 7004,
+          "claim": null
+        },
+        "crafts": [
+          {
+            "entityId": "9107199254742001004",
+            "accountId": "9107199254740993001",
+            "itemId": 1090004,
+            "isCargo": false,
+            "quantity": 12,
+            "progress": 300,
+            "total": 2400,
+            "isReady": false
+          }
+        ],
+        "passive": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+.page {
+  min-height: 100vh;
+  padding: 16px;
+  background: #1b1f24;
+}
+
+.page h1 {
+  margin: 8px 0;
+  font-size: 18px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.figure {
+  margin: 0;
+}
+
+/* Contained, so that `fixed` and `vh` inside a window's page don't reach the gallery's. */
+.frame {
+  overflow: hidden;
+  contain: strict;
+}
+
+/* Sizes from src-tauri/src/app_windows.rs. */
+.settings {
+  width: 660px;
+  height: 480px;
+}

@@ -1,0 +1,4 @@
+[env]
+# Where ts-rs writes the TypeScript types; 64-bit integers become `number`, so an id must be a String.
+TS_RS_EXPORT_DIR = { value = "ui/src/bindings", relative = true }
+TS_RS_LARGE_INT = "number"

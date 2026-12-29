@@ -1,0 +1,7 @@
+/* The window before its first view, when nobody knows the look yet: as the one that follows Windows, by themes.json. */
+:root {
+  --text: light-dark(#133f5e, #e9dfc4);
+
+  color-scheme: light dark;
+  background: light-dark(#efe7d1, #292635);
+}

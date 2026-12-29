@@ -1,0 +1,57 @@
+# Only what ships is judged: the Linux build is for development.
+[graph]
+targets = ["x86_64-pc-windows-msvc"]
+
+[advisories]
+version = 2
+yanked = "deny"
+
+[licenses]
+version = 2
+allow = [
+    "Apache-2.0",
+    "BSD-3-Clause",
+    "CC0-1.0",
+    "MIT",
+    "MIT-0",
+    "MPL-2.0",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+]
+# Our own crates, which aren't published and have no licence.
+private = { ignore = true }
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+allow-wildcard-paths = true
+deny = [
+    # Libraries that send input, hook the keyboard, read other processes or capture the screen.
+    { crate = "autopilot" },
+    { crate = "device_query" },
+    { crate = "enigo" },
+    { crate = "inputbot" },
+    { crate = "process-memory" },
+    { crate = "rdev" },
+    { crate = "read-process-memory" },
+    { crate = "retour" },
+    { crate = "scrap" },
+    { crate = "windows-capture" },
+    { crate = "xcap" },
+    # Those that would give a page, or an answer of the site, a way to files and programs.
+    { crate = "tauri-plugin-dialog" },
+    { crate = "tauri-plugin-fs" },
+    { crate = "tauri-plugin-http" },
+    { crate = "tauri-plugin-process" },
+    { crate = "tauri-plugin-shell" },
+    { crate = "tauri-plugin-upload" },
+    # Pictures are the web view's to decode, in its sandbox, and nothing we fetch is unpacked.
+    { crate = "image" },
+    { crate = "tar" },
+    { crate = "zip" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

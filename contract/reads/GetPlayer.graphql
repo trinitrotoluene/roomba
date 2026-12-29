@@ -1,0 +1,27 @@
+query GetPlayer($entityId: String!) {
+  player(entityId: $entityId) {
+    entityId
+    username
+    rating {
+      ...RatingFields
+      __typename
+    }
+    presence {
+      ...PresenceFields
+      __typename
+    }
+    __typename
+  }
+}
+
+fragment RatingFields on Rating {
+  average
+  count
+  __typename
+}
+
+fragment PresenceFields on PlayerPresence {
+  inGame
+  lastInGame
+  __typename
+}

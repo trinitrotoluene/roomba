@@ -1,0 +1,14 @@
+query MySavedCraftPlans {
+  mySavedCraftPlans {
+    slug
+    name
+    targets {
+      item
+      quantity
+      attempts
+      __typename
+    }
+    updatedAt
+    __typename
+  }
+}

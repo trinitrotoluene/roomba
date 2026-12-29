@@ -1,0 +1,74 @@
+[workspace]
+resolver = "3"
+members = ["crates/core", "src-tauri"]
+
+[workspace.package]
+version = "0.1.23"
+edition = "2024"
+publish = false
+
+# Every version is declared here; a crate asks for one with `name.workspace = true`.
+[workspace.dependencies]
+rumterm-core = { path = "crates/core" }
+
+tauri = { version = "2.13.1", features = ["tray-icon"] }
+tauri-build = "2.8.1"
+tauri-plugin-global-shortcut = "2.4.1"
+# Called from Rust alone, never registered as a plugin: that would add a script of its own to every page.
+tauri-plugin-opener = "2.7.3"
+tauri-plugin-single-instance = "2.5.5"
+# Only its check of the signature and its start of the installer: what it downloads by itself has no limit.
+tauri-plugin-updater = { version = "2.14.1", default-features = false, features = ["native-tls"] }
+webview2-com = "0.39.1"
+windows = "0.62.2"
+
+futures-util = "0.3.34"
+reqwest = { version = "0.13.5", default-features = false, features = ["native-tls", "json", "gzip"] }
+tokio = { version = "1.55.0", features = ["macros", "rt", "sync", "time"] }
+tokio-tungstenite = { version = "0.30.0", features = ["native-tls"] }
+
+base64 = "0.23.1"
+jiff = "1.1.1"
+prost = "0.14.6"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+semver = "1.0.28"
+sha2 = "0.11.3"
+ts-rs = "12.0.1"
+url = "2.5.9"
+
+keyring = "4.2.0"
+thiserror = "2.0.24"
+tracing = "0.1.45"
+tracing-appender = "0.2.6"
+tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
+
+[workspace.lints.rust]
+# `core` forbids it outright; `platform/windows.rs` alone allows it.
+unsafe_code = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+await_holding_lock = "deny"
+dbg_macro = "deny"
+disallowed_methods = "deny"
+expect_used = "deny"
+indexing_slicing = "deny"
+panic = "deny"
+print_stdout = "deny"
+todo = "deny"
+undocumented_unsafe_blocks = "deny"
+unwrap_used = "deny"
+
+# Smaller target folder and faster links; a panic still names its file and line.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+strip = true

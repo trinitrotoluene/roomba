@@ -1,0 +1,9 @@
+query SearchClaims($search: String!, $limit: Int) {
+  searchClaims(search: $search, limit: $limit) {
+    claimId
+    name
+    module
+    stallCount
+    __typename
+  }
+}

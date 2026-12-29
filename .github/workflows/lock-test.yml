@@ -1,0 +1,45 @@
+name: Lock test
+
+# By hand, or by a tag `lock-test-…`: it takes a Windows machine for a quarter of an hour, and tells something new only after a
+# change to a lock or to WebView2.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["lock-test-*"]
+
+permissions:
+  contents: read
+
+jobs:
+  locks:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      # Installs what rust-toolchain.toml names.
+      - run: rustup toolchain install
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:lock-test
+      - name: Put false libraries beside the program
+        run: |
+          foreach ($name in "uxtheme.dll", "shcore.dll", "dwmapi.dll") {
+            Copy-Item "$env:SystemRoot\System32\winmm.dll" "dist-windows\lock-test\$name"
+          }
+      - name: Every attempt is refused
+        timeout-minutes: 5
+        run: |
+          $result = Join-Path $PWD "result.txt"
+          $test = Start-Process "dist-windows\lock-test\rumterm-lock-test.exe" -ArgumentList "--out=`"$result`"" -PassThru
+          # Without this PowerShell forgets the exit code.
+          $null = $test.Handle
+          $test.WaitForExit()
+          if (Test-Path $result) { Get-Content $result } else { Write-Output "It wrote no result." }
+          $logs = "$env:LOCALAPPDATA\app.rumbagh.overlay.lock-test\logs"
+          if (Test-Path $logs) { Get-Content "$logs\*" }
+          if ($test.ExitCode -ne 0 -or -not (Test-Path $result)) { exit 1 }

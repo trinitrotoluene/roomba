@@ -1,0 +1,20 @@
+query GetItemRegionalPricing($itemId: Int!, $isCargo: Boolean!, $module: String) {
+  itemRegionalPricing(itemId: $itemId, isCargo: $isCargo, module: $module) {
+    module
+    marketCount
+    anchorX
+    anchorZ
+    bestBidPrice
+    bestAskPrice
+    medianAskPrice
+    medianBidPrice
+    buyQuantity
+    sellQuantity
+    buyListings
+    sellListings
+    recentVolume24h
+    recentUnits24h
+    avgTradePrice24h
+    __typename
+  }
+}

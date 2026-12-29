@@ -1,0 +1,34 @@
+query GetMyAlertEvents($first: Int, $after: String) {
+  myAlertEvents(first: $first, after: $after) {
+    nodes {
+      id
+      claimId
+      path
+      kind
+      itemId
+      isCargo
+      region
+      more
+      amount
+      parts {
+        what
+        itemId
+        isCargo
+        stall
+        amount
+        count
+        __typename
+      }
+      title
+      body
+      createdAt
+      __typename
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+      __typename
+    }
+    __typename
+  }
+}

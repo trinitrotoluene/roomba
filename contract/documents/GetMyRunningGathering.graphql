@@ -1,0 +1,10 @@
+query GetMyRunningGathering {
+  myRunningGathering {
+    id
+    startedAt
+    elapsedSeconds
+    worth
+    hourly
+    __typename
+  }
+}

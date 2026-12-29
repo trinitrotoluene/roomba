@@ -1,0 +1,4 @@
+# LF everywhere, on Windows too: Prettier and rustfmt check for it.
+* text=auto eol=lf
+# The exact bytes we send to the server.
+contract/documents/* -text

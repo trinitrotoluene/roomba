@@ -1,0 +1,10 @@
+RumTerm Overlay
+Copyright (c) 2026 trinitrotoluene. All rights reserved.
+
+The code is public so that you can read it and check it.
+
+You can install and use the program, and build it for your own use. You can show it in streams and videos. Do not publish copies or changed versions: share a link to https://github.com/trinitrotoluene/roomba instead.
+
+The program is free. It comes as it is, without a warranty of any type. You use it at your own risk. As far as the law permits, I am not liable for loss or damage that comes from the program or from its use. This includes loss of data, damage to your PC, and loss of a game account or of things in the game. This does not limit a liability that the law does not let me limit.
+
+The libraries in the program have their own licences. They are in "Third-party notices.txt", in the folder of the installed program.

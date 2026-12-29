@@ -1,0 +1,52 @@
+{
+  "name": "rumterm-overlay",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "packageManager": "pnpm@10.34.10",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "check": "node scripts/check.mjs",
+    "check:fast": "node scripts/check.mjs --fast",
+    "check:deps": "cargo deny check && pnpm audit --prod",
+    "check:documents": "node scripts/check-documents.mjs",
+    "fix": "node scripts/fix.mjs",
+    "bindings": "node scripts/bindings.mjs",
+    "contract": "node scripts/contract.mjs",
+    "fake-api": "node scripts/fake-api.mjs",
+    "dev:ui": "vite --config ui/vite.config.ts",
+    "build:ui": "vite build --config ui/vite.config.ts",
+    "build:windows": "node scripts/build-windows.mjs",
+    "build:lock-test": "node scripts/build-lock-test.mjs",
+    "release": "node scripts/release.mjs",
+    "shots": "node scripts/shots.mjs",
+    "shots:app": "node scripts/shots-app.mjs",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@fontsource-variable/josefin-sans": "6.0.0",
+    "@fontsource-variable/onest": "6.0.0",
+    "@fontsource-variable/roboto-mono": "5.3.0",
+    "@tauri-apps/api": "2.13.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@tauri-apps/cli": "2.13.1",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.1",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0",
+    "vite": "8.4.6",
+    "ws": "^8.23.4"
+  }
+}

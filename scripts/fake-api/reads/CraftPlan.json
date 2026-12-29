@@ -1,0 +1,192 @@
+{
+  "craftPlan": {
+    "pricedAt": "2026-12-25T20:10:00Z",
+    "average": {
+      "rows": [
+        {
+          "item": "6020003",
+          "needed": 400,
+          "fromInventory": 36,
+          "inventorySources": [],
+          "fromLeftovers": 0,
+          "owned": 0,
+          "step": {
+            "needs": [
+              {
+                "item": "6010001",
+                "quantity": 1
+              },
+              {
+                "item": "6020031",
+                "quantity": 1
+              },
+              {
+                "item": "6110022",
+                "quantity": 1
+              }
+            ]
+          }
+        },
+        {
+          "item": "6020031",
+          "needed": 400,
+          "fromInventory": 120,
+          "inventorySources": [],
+          "fromLeftovers": 0,
+          "owned": 0,
+          "step": {
+            "needs": [
+              {
+                "item": "6010001",
+                "quantity": 1
+              }
+            ]
+          }
+        },
+        {
+          "item": "6010001",
+          "needed": 1400,
+          "fromInventory": 1400,
+          "inventorySources": [],
+          "fromLeftovers": 0,
+          "owned": 0,
+          "step": null
+        },
+        {
+          "item": "6110022",
+          "needed": 220,
+          "fromInventory": 85,
+          "inventorySources": [],
+          "fromLeftovers": 0,
+          "owned": 0,
+          "step": null
+        }
+      ]
+    },
+    "typical": {
+      "rows": [
+        {
+          "item": "6020003",
+          "needed": 400,
+          "fromInventory": 36,
+          "inventorySources": [],
+          "fromLeftovers": 0,
+          "owned": 0,
+          "step": {
+            "needs": [
+              {
+                "item": "6010001",
+                "quantity": 1
+              },
+              {
+                "item": "6020031",
+                "quantity": 1
+              },
+              {
+                "item": "6110022",
+                "quantity": 1
+              }
+            ]
+          }
+        },
+        {
+          "item": "6020031",
+          "needed": 400,
+          "fromInventory": 120,
+          "inventorySources": [],
+          "fromLeftovers": 0,
+          "owned": 0,
+          "step": {
+            "needs": [
+              {
+                "item": "6010001",
+                "quantity": 1
+              }
+            ]
+          }
+        },
+        {
+          "item": "6010001",
+          "needed": 1400,
+          "fromInventory": 1400,
+          "inventorySources": [],
+          "fromLeftovers": 0,
+          "owned": 0,
+          "step": null
+        },
+        {
+          "item": "6110022",
+          "needed": 220,
+          "fromInventory": 85,
+          "inventorySources": [],
+          "fromLeftovers": 0,
+          "owned": 0,
+          "step": null
+        }
+      ]
+    },
+    "unlucky": {
+      "rows": [
+        {
+          "item": "6020003",
+          "needed": 400,
+          "fromInventory": 36,
+          "inventorySources": [],
+          "fromLeftovers": 0,
+          "owned": 0,
+          "step": {
+            "needs": [
+              {
+                "item": "6010001",
+                "quantity": 1
+              },
+              {
+                "item": "6020031",
+                "quantity": 1
+              },
+              {
+                "item": "6110022",
+                "quantity": 1
+              }
+            ]
+          }
+        },
+        {
+          "item": "6020031",
+          "needed": 400,
+          "fromInventory": 120,
+          "inventorySources": [],
+          "fromLeftovers": 0,
+          "owned": 0,
+          "step": {
+            "needs": [
+              {
+                "item": "6010001",
+                "quantity": 1
+              }
+            ]
+          }
+        },
+        {
+          "item": "6010001",
+          "needed": 1400,
+          "fromInventory": 1400,
+          "inventorySources": [],
+          "fromLeftovers": 0,
+          "owned": 0,
+          "step": null
+        },
+        {
+          "item": "6110022",
+          "needed": 220,
+          "fromInventory": 85,
+          "inventorySources": [],
+          "fromLeftovers": 0,
+          "owned": 0,
+          "step": null
+        }
+      ]
+    },
+    "sources": []
+  }
+}

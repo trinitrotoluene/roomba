@@ -1,0 +1,104 @@
+query SavedCraftPlan($slug: String!) {
+  savedCraftPlan(slug: $slug) {
+    ...SavedCraftPlanFields
+    __typename
+  }
+}
+
+fragment CraftClaimSelectionFields on CraftClaimSelection {
+  counted
+  groups {
+    id
+    counted
+    __typename
+  }
+  inventories {
+    id
+    counted
+    __typename
+  }
+  __typename
+}
+
+fragment PlayerRefFields on PlayerRef {
+  entityId
+  username
+  __typename
+}
+
+fragment CraftPlanMemberFields on CraftPlanMember {
+  player {
+    ...PlayerRefFields
+    __typename
+  }
+  __typename
+}
+
+fragment SavedCraftPlanFields on SavedCraftPlan {
+  slug
+  name
+  author {
+    entityId
+    name
+    __typename
+  }
+  role
+  updatedAt
+  revision
+  plan {
+    targets {
+      item
+      quantity
+      attempts
+      __typename
+    }
+    region
+    choices {
+      item
+      source
+      recipe
+      __typename
+    }
+    sourcing
+    hourValue
+    __typename
+  }
+  luck
+  countHeld
+  places {
+    account
+    kind
+    region
+    containerId
+    __typename
+  }
+  leftOut {
+    account
+    kind
+    region
+    containerId
+    __typename
+  }
+  players {
+    entityId
+    name
+    __typename
+  }
+  claims {
+    claimId
+    name
+    region
+    selection {
+      ...CraftClaimSelectionFields
+      __typename
+    }
+    counts
+    countsUnknown
+    __typename
+  }
+  members {
+    ...CraftPlanMemberFields
+    __typename
+  }
+  __typename
+}

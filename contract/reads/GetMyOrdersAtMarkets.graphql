@@ -1,0 +1,27 @@
+query GetMyOrdersAtMarkets {
+  myOrders {
+    listing {
+      id
+      itemId
+      isCargoItem
+      itemName
+      itemTier
+      itemRarity
+      price
+      quantity
+      module
+      claimId
+      claimName
+      ownerId
+      ownerName
+      __typename
+    }
+    unitsAhead
+    daysAhead
+    daysToSell
+    buried
+    priceToMove
+    fewSales
+    __typename
+  }
+}

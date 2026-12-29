@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <!-- For 16 px alone, drawn on its pixels: each eye is two by two, with a dark pixel around it. -->
+  <clipPath id="tile"><rect width="16" height="16" rx="2.5"/></clipPath>
+  <rect width="16" height="16" rx="2.5" fill="#13171e"/>
+  <g clip-path="url(#tile)">
+    <path fill="#ff9500" d="M1 16 L2.6 11 L2 8.5 L3 5.5 L4.5 0.5 L6.8 4.5 L11 7.2 L15.5 6.8 L13.2 10 L13 12 L12.2 13.4 L13 16 Z"/>
+    <path fill="#13171e" d="M3 9 L4 6 L6 6 L12 9.8 L12 12 L10.5 13.5 L7 13.5 L4 11.5 Z"/>
+    <path fill="#ff9500" d="M4 7h2v2H4zM9 10h2v2H9z"/>
+  </g>
+</svg>

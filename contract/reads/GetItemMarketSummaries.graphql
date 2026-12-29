@@ -1,0 +1,11 @@
+query GetItemMarketSummaries($module: String) {
+  itemMarketSummaries(module: $module) {
+    itemId
+    isCargo
+    lastPrice
+    vwap
+    changePercent
+    volume24h
+    __typename
+  }
+}

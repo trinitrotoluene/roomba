@@ -1,0 +1,393 @@
+[
+  {
+    "key": "1020003",
+    "name": "Rough Plank",
+    "tier": 1,
+    "rarity": "common"
+  },
+  {
+    "key": "1090004",
+    "name": "Rough Rope",
+    "tier": 1,
+    "rarity": "common"
+  },
+  {
+    "key": "1050001",
+    "name": "Rough Ingot",
+    "tier": 1,
+    "rarity": "common"
+  },
+  {
+    "key": "1010001",
+    "name": "Rough Wood Log",
+    "tier": 1,
+    "rarity": "common"
+  },
+  {
+    "key": "2020003",
+    "name": "Simple Plank",
+    "tier": 2,
+    "rarity": "common"
+  },
+  {
+    "key": "2090004",
+    "name": "Simple Rope",
+    "tier": 2,
+    "rarity": "common"
+  },
+  {
+    "key": "2070006",
+    "name": "Simple Cloth",
+    "tier": 2,
+    "rarity": "common"
+  },
+  {
+    "key": "2010001",
+    "name": "Simple Wood Log",
+    "tier": 2,
+    "rarity": "common"
+  },
+  {
+    "key": "3020003",
+    "name": "Sturdy Plank",
+    "tier": 3,
+    "rarity": "common"
+  },
+  {
+    "key": "3090004",
+    "name": "Sturdy Rope",
+    "tier": 3,
+    "rarity": "common"
+  },
+  {
+    "key": "3050001",
+    "name": "Sturdy Ingot",
+    "tier": 3,
+    "rarity": "common"
+  },
+  {
+    "key": "3010001",
+    "name": "Sturdy Wood Log",
+    "tier": 3,
+    "rarity": "common"
+  },
+  {
+    "key": "4020003",
+    "name": "Fine Plank",
+    "tier": 4,
+    "rarity": "common"
+  },
+  {
+    "key": "4090004",
+    "name": "Fine Rope",
+    "tier": 4,
+    "rarity": "common"
+  },
+  {
+    "key": "4070006",
+    "name": "Fine Cloth",
+    "tier": 4,
+    "rarity": "common"
+  },
+  {
+    "key": "4010001",
+    "name": "Fine Wood Log",
+    "tier": 4,
+    "rarity": "common"
+  },
+  {
+    "key": "5020003",
+    "name": "Exquisite Plank",
+    "tier": 5,
+    "rarity": "common"
+  },
+  {
+    "key": "5090004",
+    "name": "Exquisite Rope",
+    "tier": 5,
+    "rarity": "common"
+  },
+  {
+    "key": "5050001",
+    "name": "Exquisite Ingot",
+    "tier": 5,
+    "rarity": "common"
+  },
+  {
+    "key": "5010001",
+    "name": "Exquisite Wood Log",
+    "tier": 5,
+    "rarity": "common"
+  },
+  {
+    "key": "6020003",
+    "name": "Peerless Plank",
+    "tier": 6,
+    "rarity": "common"
+  },
+  {
+    "key": "6090004",
+    "name": "Peerless Rope",
+    "tier": 6,
+    "rarity": "common"
+  },
+  {
+    "key": "6070006",
+    "name": "Peerless Cloth",
+    "tier": 6,
+    "rarity": "common"
+  },
+  {
+    "key": "6010001",
+    "name": "Peerless Wood Log",
+    "tier": 6,
+    "rarity": "common"
+  },
+  {
+    "key": "7020003",
+    "name": "Ornate Plank",
+    "tier": 7,
+    "rarity": "common"
+  },
+  {
+    "key": "7090004",
+    "name": "Ornate Rope",
+    "tier": 7,
+    "rarity": "common"
+  },
+  {
+    "key": "7050001",
+    "name": "Ornate Ingot",
+    "tier": 7,
+    "rarity": "common"
+  },
+  {
+    "key": "7010001",
+    "name": "Ornate Wood Log",
+    "tier": 7,
+    "rarity": "common"
+  },
+  {
+    "key": "8020003",
+    "name": "Pristine Plank",
+    "tier": 8,
+    "rarity": "common"
+  },
+  {
+    "key": "8090004",
+    "name": "Pristine Rope",
+    "tier": 8,
+    "rarity": "common"
+  },
+  {
+    "key": "8070006",
+    "name": "Pristine Cloth",
+    "tier": 8,
+    "rarity": "common"
+  },
+  {
+    "key": "8010001",
+    "name": "Pristine Wood Log",
+    "tier": 8,
+    "rarity": "common"
+  },
+  {
+    "key": "9020003",
+    "name": "Magnificent Plank",
+    "tier": 9,
+    "rarity": "common"
+  },
+  {
+    "key": "9090004",
+    "name": "Magnificent Rope",
+    "tier": 9,
+    "rarity": "common"
+  },
+  {
+    "key": "9050001",
+    "name": "Magnificent Ingot",
+    "tier": 9,
+    "rarity": "common"
+  },
+  {
+    "key": "9010001",
+    "name": "Magnificent Wood Log",
+    "tier": 9,
+    "rarity": "common"
+  },
+  {
+    "key": "10020003",
+    "name": "Flawless Plank",
+    "tier": 10,
+    "rarity": "common"
+  },
+  {
+    "key": "10090004",
+    "name": "Flawless Rope",
+    "tier": 10,
+    "rarity": "common"
+  },
+  {
+    "key": "10070006",
+    "name": "Flawless Cloth",
+    "tier": 10,
+    "rarity": "common"
+  },
+  {
+    "key": "10010001",
+    "name": "Flawless Wood Log",
+    "tier": 10,
+    "rarity": "common"
+  },
+  {
+    "key": "cargo:1000",
+    "name": "Rough Tree Trunk",
+    "tier": 1,
+    "rarity": "common"
+  },
+  {
+    "key": "cargo:4000",
+    "name": "Fine Tree Trunk",
+    "tier": 4,
+    "rarity": "common"
+  },
+  {
+    "key": "cargo:7000",
+    "name": "Ornate Tree Trunk",
+    "tier": 7,
+    "rarity": "common"
+  },
+  {
+    "key": "cargo:10000",
+    "name": "Flawless Tree Trunk",
+    "tier": 10,
+    "rarity": "common"
+  },
+  {
+    "key": "cargo:5010",
+    "name": "Exquisite Ore Chunk",
+    "tier": 5,
+    "rarity": "common"
+  },
+  {
+    "key": "cargo:2020",
+    "name": "Crate of Simple Bricks",
+    "tier": 2,
+    "rarity": "common"
+  },
+  {
+    "key": "cargo:7030",
+    "name": "Pristine Frozen Ocean Fish Pack",
+    "tier": 8,
+    "rarity": "uncommon"
+  },
+  {
+    "key": "6020031",
+    "name": "Peerless Untreated Plank",
+    "tier": 6,
+    "rarity": "common"
+  },
+  {
+    "key": "9020103",
+    "name": "Refined Magnificent Plank",
+    "tier": 9,
+    "rarity": "epic"
+  },
+  {
+    "key": "5090104",
+    "name": "Refined Exquisite Rope",
+    "tier": 5,
+    "rarity": "rare"
+  },
+  {
+    "key": "9170044",
+    "name": "Scrumptious Deluxe Ground Meat and Mashed Bulbs",
+    "tier": 9,
+    "rarity": "rare"
+  },
+  {
+    "key": "4170008",
+    "name": "Fine Bread",
+    "tier": 4,
+    "rarity": "common"
+  },
+  {
+    "key": "5170008",
+    "name": "Succulent Bread",
+    "tier": 5,
+    "rarity": "uncommon"
+  },
+  {
+    "key": "8130010",
+    "name": "Pristine Hexite Pickaxe",
+    "tier": 8,
+    "rarity": "legendary"
+  },
+  {
+    "key": "10130011",
+    "name": "Flawless Hexite Axe",
+    "tier": 10,
+    "rarity": "mythic"
+  },
+  {
+    "key": "3130012",
+    "name": "Sturdy Hammer",
+    "tier": 3,
+    "rarity": "uncommon"
+  },
+  {
+    "key": "1130013",
+    "name": "Rough Fishing Rod",
+    "tier": 1,
+    "rarity": "basic"
+  },
+  {
+    "key": "880001",
+    "name": "Warped Shipwreck Plank",
+    "tier": null,
+    "rarity": "common"
+  },
+  {
+    "key": "880002",
+    "name": "Ancient Hieroglyphs",
+    "tier": null,
+    "rarity": "rare"
+  },
+  {
+    "key": "880003",
+    "name": "Hex Coin Pouch",
+    "tier": null,
+    "rarity": "common",
+    "unlisted": true
+  },
+  {
+    "key": "880004",
+    "name": "Traveler's Token of Gratitude",
+    "tier": null,
+    "rarity": "uncommon",
+    "unlisted": true
+  },
+  {
+    "key": "3110021",
+    "name": "Sturdy Berry",
+    "tier": 3,
+    "rarity": "basic"
+  },
+  {
+    "key": "6110022",
+    "name": "Peerless Mushroom",
+    "tier": 6,
+    "rarity": "uncommon"
+  },
+  {
+    "key": "6100001",
+    "name": "Peerless Fertilizer",
+    "tier": 6,
+    "rarity": "common"
+  },
+  {
+    "key": "11007",
+    "name": "Water Bucket",
+    "rarity": "common"
+  }
+]

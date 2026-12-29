@@ -1,0 +1,25 @@
+query GetClaim($claimId: String!) {
+  claim(claimId: $claimId) {
+    claimId
+    name
+    module
+    ownerId
+    ownerName
+    n
+    e
+    treasury
+    stallCount
+    canManageStalls
+    rating {
+      ...RatingFields
+      __typename
+    }
+    __typename
+  }
+}
+
+fragment RatingFields on Rating {
+  average
+  count
+  __typename
+}

@@ -1,0 +1,7 @@
+pnpm-lock.yaml
+target/
+dist-windows/
+ui/dist/
+ui/src/bindings/
+src-tauri/gen/
+contract/

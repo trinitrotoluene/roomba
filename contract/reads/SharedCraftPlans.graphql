@@ -1,0 +1,28 @@
+query SharedCraftPlans {
+  sharedCraftPlans {
+    slug
+    name
+    targets {
+      item
+      quantity
+      attempts
+      __typename
+    }
+    owner {
+      ...PlayerRefFields
+      __typename
+    }
+    updatedAt
+    updatedBy {
+      ...PlayerRefFields
+      __typename
+    }
+    __typename
+  }
+}
+
+fragment PlayerRefFields on PlayerRef {
+  entityId
+  username
+  __typename
+}

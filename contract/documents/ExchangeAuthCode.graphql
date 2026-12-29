@@ -1,0 +1,10 @@
+mutation ExchangeAuthCode($code: String!) {
+  exchangeAuthCode(code: $code) {
+    success
+    accessToken
+    refreshToken
+    username
+    error
+    __typename
+  }
+}

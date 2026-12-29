@@ -1,0 +1,13 @@
+query GetMyClosedListings($accountEntityId: String) {
+  myClosedListings(accountEntityId: $accountEntityId) {
+    id
+    itemId
+    isCargo
+    itemName
+    quantity
+    claimId
+    claimName
+    module
+    __typename
+  }
+}

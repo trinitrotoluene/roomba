@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-tell-parts"
+description = "Enables the tell_parts command without any pre-configured scope."
+commands.allow = ["tell_parts"]
+
+[[permission]]
+identifier = "deny-tell-parts"
+description = "Denies the tell_parts command without any pre-configured scope."
+commands.deny = ["tell_parts"]

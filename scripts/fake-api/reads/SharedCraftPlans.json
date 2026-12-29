@@ -1,0 +1,29 @@
+{
+  "sharedCraftPlans": [
+    {
+      "slug": "SharedPln1",
+      "name": "Town hall, tier 7",
+      "updatedAt": "2026-12-24T17:30:00Z",
+      "targets": [
+        {
+          "item": "7020003",
+          "quantity": 9000,
+          "attempts": null
+        },
+        {
+          "item": "cargo:7000",
+          "quantity": 40,
+          "attempts": null
+        }
+      ],
+      "owner": {
+        "entityId": "9107199254740993003",
+        "username": "Tobin"
+      },
+      "updatedBy": {
+        "entityId": "9107199254740993003",
+        "username": "Tobin"
+      }
+    }
+  ]
+}

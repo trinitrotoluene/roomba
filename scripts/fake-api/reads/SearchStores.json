@@ -1,0 +1,28 @@
+{
+  "searchStores": [
+    {
+      "slug": "ropes-and-more",
+      "name": "Ropes and More",
+      "home": {
+        "claimName": "Ropewalk",
+        "region": "idc-14"
+      }
+    },
+    {
+      "slug": "peerless-planks",
+      "name": "Peerless Planks",
+      "home": {
+        "claimName": "Plankford",
+        "region": "idc-7"
+      }
+    },
+    {
+      "slug": "harbour-bakery",
+      "name": "The Harbour Bakery",
+      "home": {
+        "claimName": "Fixture Harbour",
+        "region": "idc-14"
+      }
+    }
+  ]
+}

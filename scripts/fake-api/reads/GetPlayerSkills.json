@@ -1,0 +1,96 @@
+{
+  "playerSkills": [
+    {
+      "playerId": "9107199254740993001",
+      "rows": [
+        { "skillId": 2, "name": "Forestry", "category": "PROFESSION", "level": 71 },
+        { "skillId": 3, "name": "Carpentry", "category": "PROFESSION", "level": 84 },
+        { "skillId": 4, "name": "Masonry", "category": "PROFESSION", "level": 46 },
+        { "skillId": 5, "name": "Mining", "category": "PROFESSION", "level": 52 },
+        { "skillId": 6, "name": "Smithing", "category": "PROFESSION", "level": 33 },
+        { "skillId": 7, "name": "Scholar", "category": "PROFESSION", "level": 41 },
+        { "skillId": 8, "name": "Leatherworking", "category": "PROFESSION", "level": 28 },
+        { "skillId": 9, "name": "Hunting", "category": "PROFESSION", "level": 24 },
+        { "skillId": 10, "name": "Tailoring", "category": "PROFESSION", "level": 57 },
+        { "skillId": 11, "name": "Farming", "category": "PROFESSION", "level": 38 },
+        { "skillId": 12, "name": "Fishing", "category": "PROFESSION", "level": 19 },
+        { "skillId": 13, "name": "Cooking", "category": "ADVENTURE", "level": 22 },
+        { "skillId": 14, "name": "Foraging", "category": "PROFESSION", "level": 62 },
+        { "skillId": 15, "name": "Construction", "category": "ADVENTURE", "level": 48 },
+        { "skillId": 17, "name": "Taming", "category": "ADVENTURE", "level": 35 },
+        { "skillId": 18, "name": "Slayer", "category": "ADVENTURE", "level": 12 },
+        { "skillId": 19, "name": "Merchanting", "category": "ADVENTURE", "level": 27 },
+        { "skillId": 21, "name": "Sailing", "category": "ADVENTURE", "level": 16 }
+      ]
+    },
+    {
+      "playerId": "9107199254740993002",
+      "rows": [
+        { "skillId": 2, "name": "Forestry", "category": "PROFESSION", "level": 1 },
+        { "skillId": 3, "name": "Carpentry", "category": "PROFESSION", "level": 1 },
+        { "skillId": 4, "name": "Masonry", "category": "PROFESSION", "level": 1 },
+        { "skillId": 5, "name": "Mining", "category": "PROFESSION", "level": 4 },
+        { "skillId": 6, "name": "Smithing", "category": "PROFESSION", "level": 1 },
+        { "skillId": 7, "name": "Scholar", "category": "PROFESSION", "level": 1 },
+        { "skillId": 8, "name": "Leatherworking", "category": "PROFESSION", "level": 1 },
+        { "skillId": 9, "name": "Hunting", "category": "PROFESSION", "level": 1 },
+        { "skillId": 10, "name": "Tailoring", "category": "PROFESSION", "level": 1 },
+        { "skillId": 11, "name": "Farming", "category": "PROFESSION", "level": 7 },
+        { "skillId": 12, "name": "Fishing", "category": "PROFESSION", "level": 1 },
+        { "skillId": 13, "name": "Cooking", "category": "ADVENTURE", "level": 1 },
+        { "skillId": 14, "name": "Foraging", "category": "PROFESSION", "level": 12 },
+        { "skillId": 15, "name": "Construction", "category": "ADVENTURE", "level": 3 },
+        { "skillId": 17, "name": "Taming", "category": "ADVENTURE", "level": 1 },
+        { "skillId": 18, "name": "Slayer", "category": "ADVENTURE", "level": 1 },
+        { "skillId": 19, "name": "Merchanting", "category": "ADVENTURE", "level": 1 },
+        { "skillId": 21, "name": "Sailing", "category": "ADVENTURE", "level": 1 }
+      ]
+    },
+    {
+      "playerId": "100000000000000004",
+      "rows": [
+        { "skillId": 2, "name": "Forestry", "category": "PROFESSION", "level": 64 },
+        { "skillId": 3, "name": "Carpentry", "category": "PROFESSION", "level": 58 },
+        { "skillId": 4, "name": "Masonry", "category": "PROFESSION", "level": 1 },
+        { "skillId": 5, "name": "Mining", "category": "PROFESSION", "level": 20 },
+        { "skillId": 6, "name": "Smithing", "category": "PROFESSION", "level": 1 },
+        { "skillId": 7, "name": "Scholar", "category": "PROFESSION", "level": 35 },
+        { "skillId": 8, "name": "Leatherworking", "category": "PROFESSION", "level": 1 },
+        { "skillId": 9, "name": "Hunting", "category": "PROFESSION", "level": 1 },
+        { "skillId": 10, "name": "Tailoring", "category": "PROFESSION", "level": 88 },
+        { "skillId": 11, "name": "Farming", "category": "PROFESSION", "level": 71 },
+        { "skillId": 12, "name": "Fishing", "category": "PROFESSION", "level": 1 },
+        { "skillId": 13, "name": "Cooking", "category": "ADVENTURE", "level": 30 },
+        { "skillId": 14, "name": "Foraging", "category": "PROFESSION", "level": 79 },
+        { "skillId": 15, "name": "Construction", "category": "ADVENTURE", "level": 55 },
+        { "skillId": 17, "name": "Taming", "category": "ADVENTURE", "level": 61 },
+        { "skillId": 18, "name": "Slayer", "category": "ADVENTURE", "level": 1 },
+        { "skillId": 19, "name": "Merchanting", "category": "ADVENTURE", "level": 1 },
+        { "skillId": 21, "name": "Sailing", "category": "ADVENTURE", "level": 8 }
+      ]
+    },
+    {
+      "playerId": "100000000000000003",
+      "rows": [
+        { "skillId": 2, "name": "Forestry", "category": "PROFESSION", "level": 100 },
+        { "skillId": 3, "name": "Carpentry", "category": "PROFESSION", "level": 97 },
+        { "skillId": 4, "name": "Masonry", "category": "PROFESSION", "level": 92 },
+        { "skillId": 5, "name": "Mining", "category": "PROFESSION", "level": 101 },
+        { "skillId": 6, "name": "Smithing", "category": "PROFESSION", "level": 95 },
+        { "skillId": 7, "name": "Scholar", "category": "PROFESSION", "level": 88 },
+        { "skillId": 8, "name": "Leatherworking", "category": "PROFESSION", "level": 90 },
+        { "skillId": 9, "name": "Hunting", "category": "PROFESSION", "level": 85 },
+        { "skillId": 10, "name": "Tailoring", "category": "PROFESSION", "level": 99 },
+        { "skillId": 11, "name": "Farming", "category": "PROFESSION", "level": 94 },
+        { "skillId": 12, "name": "Fishing", "category": "PROFESSION", "level": 87 },
+        { "skillId": 13, "name": "Cooking", "category": "ADVENTURE", "level": 74 },
+        { "skillId": 14, "name": "Foraging", "category": "PROFESSION", "level": 103 },
+        { "skillId": 15, "name": "Construction", "category": "ADVENTURE", "level": 81 },
+        { "skillId": 17, "name": "Taming", "category": "ADVENTURE", "level": 66 },
+        { "skillId": 18, "name": "Slayer", "category": "ADVENTURE", "level": 58 },
+        { "skillId": 19, "name": "Merchanting", "category": "ADVENTURE", "level": 79 },
+        { "skillId": 21, "name": "Sailing", "category": "ADVENTURE", "level": 70 }
+      ]
+    }
+  ]
+}

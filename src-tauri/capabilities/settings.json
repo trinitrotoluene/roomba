@@ -1,0 +1,21 @@
+{
+  "identifier": "settings",
+  "description": "What the settings window may ask of the app",
+  "windows": ["settings"],
+  "permissions": [
+    "allow-get-view",
+    "allow-report-problem",
+    "allow-save-settings",
+    "allow-close-settings",
+    "allow-listen-for-key",
+    "allow-save-character",
+    "allow-save-key",
+    "allow-save-section",
+    "allow-start-with-windows",
+    "allow-open-about",
+    "allow-open-logs",
+    "allow-sign-in",
+    "allow-sign-out",
+    "allow-update"
+  ]
+}

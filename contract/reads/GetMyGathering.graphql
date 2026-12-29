@@ -1,0 +1,115 @@
+query GetMyGathering($session: UUID, $items: [GatheringItemInput!]) {
+  myGathering(session: $session, items: $items) {
+    runningId
+    report {
+      id
+      startedAt
+      endedAt
+      settling
+      elapsedSeconds
+      trackedSeconds
+      worth
+      hourly
+      usual
+      activeMinutes
+      items {
+        ...GatheredItemParts
+        __typename
+      }
+      elsewhere {
+        source
+        items {
+          ...GatheredItemParts
+          __typename
+        }
+        __typename
+      }
+      consumed {
+        ...GatheredItemParts
+        __typename
+      }
+      curve {
+        minute
+        worth
+        __typename
+      }
+      breaks {
+        from
+        to
+        __typename
+      }
+      untracked {
+        fromSeconds
+        toSeconds
+        __typename
+      }
+      accounts
+      check {
+        at
+        mismatches {
+          itemId
+          isCargo
+          quantity
+          __typename
+        }
+        gaps {
+          at
+          kind
+          itemId
+          isCargo
+          quantity
+          __typename
+        }
+        moved {
+          ...GatheredItemParts
+          __typename
+        }
+        __typename
+      }
+      __typename
+    }
+    sessions {
+      id
+      startedAt
+      endedAt
+      trackedSeconds
+      worth
+      hourly
+      top {
+        ...GatheredItemParts
+        __typename
+      }
+      __typename
+    }
+    accounts {
+      entityId
+      name
+      included
+      __typename
+    }
+    focus {
+      itemId
+      isCargo
+      curve {
+        minute
+        amount
+        __typename
+      }
+      sessions {
+        sessionId
+        amount
+        __typename
+      }
+      __typename
+    }
+    __typename
+  }
+}
+
+fragment GatheredItemParts on GatheredItem {
+  itemId
+  isCargo
+  quantity
+  worth
+  __typename
+}

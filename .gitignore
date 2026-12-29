@@ -1,0 +1,9 @@
+node_modules/
+/target/
+/dist-windows/
+/shots/
+/ui/dist/
+/src-tauri/gen/
+*.log
+# A private key for updates.
+*.key

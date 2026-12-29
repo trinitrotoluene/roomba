@@ -1,0 +1,74 @@
+{
+  "myBuyOrders": [
+    {
+      "id": "8207199254740993001",
+      "itemId": 6020003,
+      "isCargoItem": false,
+      "itemName": "Peerless Plank",
+      "itemTier": 6,
+      "itemRarity": "Common",
+      "price": 121,
+      "quantity": 640,
+      "module": "idc-14",
+      "claimName": "Fixture Harbour",
+      "ownerId": "9107199254740993001",
+      "ownerName": "Wrenna"
+    },
+    {
+      "id": "8207199254740993002",
+      "itemId": 5010001,
+      "isCargoItem": false,
+      "itemName": "Exquisite Wood Log",
+      "itemTier": 5,
+      "itemRarity": "Common",
+      "price": 4,
+      "quantity": 6000,
+      "module": "idc-14",
+      "claimName": "Ropewalk",
+      "ownerId": "9107199254740993001",
+      "ownerName": "Wrenna"
+    },
+    {
+      "id": "8207199254740993003",
+      "itemId": 6090004,
+      "isCargoItem": false,
+      "itemName": "Peerless Rope",
+      "itemTier": 6,
+      "itemRarity": "Common",
+      "price": 120,
+      "quantity": 500,
+      "module": "idc-14",
+      "claimName": "Fixture Harbour",
+      "ownerId": "9107199254740993002",
+      "ownerName": "Miri"
+    },
+    {
+      "id": "8207199254740993004",
+      "itemId": 7000,
+      "isCargoItem": true,
+      "itemName": "Ornate Tree Trunk",
+      "itemTier": 7,
+      "itemRarity": "Common",
+      "price": 900,
+      "quantity": 12,
+      "module": "idc-3",
+      "claimName": "The Grand Trading Hall of the Northern Confederation",
+      "ownerId": "9107199254740993001",
+      "ownerName": "Wrenna"
+    },
+    {
+      "id": "8207199254740993005",
+      "itemId": 3110021,
+      "isCargoItem": false,
+      "itemName": "Sturdy Berry",
+      "itemTier": 3,
+      "itemRarity": "Basic",
+      "price": 2,
+      "quantity": 3000,
+      "module": "idc-14",
+      "claimName": "Fixture Harbour",
+      "ownerId": "9107199254740993001",
+      "ownerName": "Wrenna"
+    }
+  ]
+}

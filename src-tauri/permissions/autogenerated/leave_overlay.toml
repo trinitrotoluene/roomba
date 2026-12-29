@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-leave-overlay"
+description = "Enables the leave_overlay command without any pre-configured scope."
+commands.allow = ["leave_overlay"]
+
+[[permission]]
+identifier = "deny-leave-overlay"
+description = "Denies the leave_overlay command without any pre-configured scope."
+commands.deny = ["leave_overlay"]

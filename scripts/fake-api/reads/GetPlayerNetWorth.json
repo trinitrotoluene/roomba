@@ -1,0 +1,21 @@
+{
+  "playerHoldings": [
+    {
+      "playerId": "9107199254740993001",
+      "netWorth": { "total": 18420000, "low": 640000, "unpriced": 3 }
+    },
+    { "playerId": "9107199254740993002", "netWorth": { "total": 2140, "low": 0, "unpriced": 0 } },
+    {
+      "playerId": "100000000000000004",
+      "netWorth": { "total": 4812300, "low": 96000, "unpriced": 11 }
+    },
+    {
+      "playerId": "100000000000000003",
+      "netWorth": { "total": 1284000000, "low": 52000000, "unpriced": 148 }
+    },
+    {
+      "playerId": "9107199254740993003",
+      "netWorth": { "total": 386450, "low": 12000, "unpriced": 2 }
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "myClosedListings": [
+    {
+      "id": "8307199254740993001",
+      "itemId": 1,
+      "isCargo": false,
+      "itemName": "Hex Coin",
+      "quantity": 48200,
+      "claimId": "300000000000000001",
+      "claimName": "Fixture Harbour",
+      "module": "idc-14",
+      "accountEntityId": null
+    },
+    {
+      "id": "8307199254740993002",
+      "itemId": 1,
+      "isCargo": false,
+      "itemName": "Hex Coin",
+      "quantity": 1150,
+      "claimId": "300000000000000001",
+      "claimName": "Fixture Harbour",
+      "module": "idc-14",
+      "accountEntityId": null
+    },
+    {
+      "id": "8307199254740993003",
+      "itemId": 6090004,
+      "isCargo": false,
+      "itemName": "Peerless Rope",
+      "quantity": 200,
+      "claimId": "300000000000000001",
+      "claimName": "Fixture Harbour",
+      "module": "idc-14",
+      "accountEntityId": null
+    },
+    {
+      "id": "8307199254740993004",
+      "itemId": 1,
+      "isCargo": false,
+      "itemName": "Hex Coin",
+      "quantity": 9640,
+      "claimId": "300000000000000002",
+      "claimName": "The Grand Trading Hall of the Northern Confederation",
+      "module": "idc-3",
+      "accountEntityId": null
+    },
+    {
+      "id": "8307199254740993005",
+      "itemId": 5010,
+      "isCargo": true,
+      "itemName": "Exquisite Ore Chunk",
+      "quantity": 14,
+      "claimId": "300000000000000002",
+      "claimName": "The Grand Trading Hall of the Northern Confederation",
+      "module": "idc-3",
+      "accountEntityId": "9107199254740993002"
+    },
+    {
+      "id": "8307199254740993006",
+      "itemId": 5010001,
+      "isCargo": false,
+      "itemName": "Exquisite Wood Log",
+      "quantity": 850,
+      "claimId": "300000000000000003",
+      "claimName": "Ropewalk",
+      "module": "idc-14",
+      "accountEntityId": "9107199254740993002"
+    }
+  ]
+}

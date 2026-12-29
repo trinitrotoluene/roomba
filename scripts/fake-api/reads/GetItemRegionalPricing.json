@@ -1,0 +1,44 @@
+{
+  "itemRegionalPricing": [
+    {
+      "module": "idc-14",
+      "marketCount": 2,
+      "bestAskPrice": 41,
+      "sellQuantity": 1200,
+      "bestBidPrice": 33,
+      "buyQuantity": 400
+    },
+    {
+      "module": "idc-3",
+      "marketCount": 2,
+      "bestAskPrice": 38.5,
+      "sellQuantity": 260,
+      "bestBidPrice": 30,
+      "buyQuantity": 1500
+    },
+    {
+      "module": "idc-7",
+      "marketCount": 2,
+      "bestAskPrice": null,
+      "sellQuantity": 0,
+      "bestBidPrice": 36,
+      "buyQuantity": 90
+    },
+    {
+      "module": "idc-21",
+      "marketCount": 2,
+      "bestAskPrice": 55,
+      "sellQuantity": 12,
+      "bestBidPrice": null,
+      "buyQuantity": 0
+    },
+    {
+      "module": "idc-9",
+      "marketCount": 2,
+      "bestAskPrice": null,
+      "sellQuantity": 0,
+      "bestBidPrice": null,
+      "buyQuantity": 0
+    }
+  ]
+}

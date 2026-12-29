@@ -1,0 +1,16 @@
+/* The whole window. The overlay's is as large as the game, and its screen says where in it the overlay lies. */
+.screen {
+  position: fixed;
+  inset: 0;
+}
+
+.line {
+  width: fit-content;
+  margin: 8px;
+  padding: 10px 12px;
+  color: var(--text);
+  font-family: var(--font);
+  background: color-mix(in srgb, var(--panel-solid) var(--solid), transparent);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}

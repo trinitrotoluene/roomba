@@ -1,0 +1,45 @@
+{
+  "mySavedCraftPlans": [
+    {
+      "slug": "PlankPlan1",
+      "name": "Planks for the workshop",
+      "updatedAt": "2026-12-25T20:10:00Z",
+      "targets": [
+        {
+          "item": "6020003",
+          "quantity": 400,
+          "attempts": null
+        }
+      ]
+    },
+    {
+      "slug": "RopePlan01",
+      "name": "Rope and cloth",
+      "updatedAt": "2026-12-23T09:00:00Z",
+      "targets": [
+        {
+          "item": "6090004",
+          "quantity": 120,
+          "attempts": null
+        },
+        {
+          "item": "6070006",
+          "quantity": 60,
+          "attempts": null
+        }
+      ]
+    },
+    {
+      "slug": "BreadPlan1",
+      "name": "Bread for the week",
+      "updatedAt": "2026-12-12T09:00:00Z",
+      "targets": [
+        {
+          "item": "5170008",
+          "quantity": 10,
+          "attempts": null
+        }
+      ]
+    }
+  ]
+}

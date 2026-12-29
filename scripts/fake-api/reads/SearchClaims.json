@@ -1,0 +1,28 @@
+{
+  "searchClaims": [
+    {
+      "claimId": "300000000000000001",
+      "name": "Fixture Harbour",
+      "module": "idc-14",
+      "stallCount": 12
+    },
+    {
+      "claimId": "300000000000000002",
+      "name": "The Grand Trading Hall of the Northern Confederation",
+      "module": "idc-3",
+      "stallCount": 19
+    },
+    {
+      "claimId": "300000000000000003",
+      "name": "Ropewalk",
+      "module": "idc-14",
+      "stallCount": 1
+    },
+    {
+      "claimId": "300000000000000004",
+      "name": "Plankford",
+      "module": "idc-7",
+      "stallCount": 0
+    }
+  ]
+}

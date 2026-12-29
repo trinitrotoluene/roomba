@@ -1,0 +1,303 @@
+query CraftPlan($plan: CraftPlanInput!, $compare: [String!]) {
+  craftPlan(plan: $plan, compare: $compare) {
+    pricedAt
+    notices
+    toolsRead
+    hourValue
+    defaultHourValue
+    sources {
+      accountEntityId
+      account
+      label
+      detail
+      region
+      claimId
+      kind
+      containerId
+      __typename
+    }
+    average {
+      ...CraftViewFields
+      __typename
+    }
+    typical {
+      ...CraftViewFields
+      __typename
+    }
+    unlucky {
+      ...CraftViewFields
+      __typename
+    }
+    targets {
+      item
+      quantity
+      attempts
+      buyOutright {
+        ...CraftBuyFields
+        __typename
+      }
+      buyOrdersPay {
+        units
+        filled
+        coins
+        __typename
+      }
+      lowestSellPrice
+      outcomes {
+        item
+        expected
+        chance
+        quantity
+        __typename
+      }
+      __typename
+    }
+    __typename
+  }
+}
+
+fragment CraftRecipeFields on CraftRecipe {
+  id
+  name
+  kind
+  takes {
+    item
+    quantity
+    __typename
+  }
+  gives {
+    item
+    quantity
+    __typename
+  }
+  station {
+    name
+    tier
+    icon
+    description
+    buildingId
+    __typename
+  }
+  skills {
+    name
+    level
+    __typename
+  }
+  tool {
+    name
+    level
+    icon
+    __typename
+  }
+  resource {
+    resourceId
+    name
+    icon
+    description
+    tier
+    __typename
+  }
+  enemy {
+    enemyId
+    name
+    icon
+    description
+    tier
+    __typename
+  }
+  placed {
+    name
+    icon
+    description
+    tier
+    __typename
+  }
+  building {
+    name
+    tier
+    icon
+    description
+    __typename
+  }
+  claim {
+    kind
+    tier
+    __typename
+  }
+  device
+  stages {
+    verb
+    waitSeconds
+    __typename
+  }
+  __typename
+}
+
+fragment CraftOrderFields on CraftOrderFill {
+  listing
+  claim
+  claimName
+  region
+  price
+  quantity
+  onSale
+  packaged
+  overpriced
+  __typename
+}
+
+fragment CraftBuyFields on CraftBuy {
+  quantity
+  filled
+  coins
+  highestPrice
+  __typename
+}
+
+fragment CraftViewFields on CraftView {
+  coins
+  hexCoins
+  fullyPriced
+  leftoversValue
+  overpricedCoins
+  overpricedFairCoins
+  activeSeconds
+  passiveSeconds
+  chanceSteps
+  rows {
+    item
+    needed
+    fromInventory
+    inventorySources {
+      source
+      quantity
+      __typename
+    }
+    held
+    fromLeftovers
+    unpacked
+    made
+    bought
+    owned
+    sourcedAs
+    decidedBy
+    fromScratchOf
+    boughtUpTo
+    step {
+      recipe {
+        ...CraftRecipeFields
+        __typename
+      }
+      runs
+      quantity
+      isAverage
+      rollChance
+      rollQuantity
+      effort
+      activeSeconds
+      passiveSeconds
+      missingTool
+      assumedTool {
+        name
+        level
+        rarity
+        rarityHeld
+        __typename
+      }
+      alsoFor
+      needs {
+        item
+        quantity
+        __typename
+      }
+      untimed
+      __typename
+    }
+    purchase {
+      quantity
+      filled
+      coins
+      loose
+      looseCoins
+      package
+      packages
+      packageSize
+      packageCoins
+      leftover
+      highestPrice
+      orders {
+        ...CraftOrderFields
+        __typename
+      }
+      nextOrders {
+        ...CraftOrderFields
+        __typename
+      }
+      overpriced {
+        units
+        coins
+        fairCoins
+        __typename
+      }
+      __typename
+    }
+    onMarket
+    notMadeBecause
+    starter
+    fromLeftoversBy
+    comparison {
+      quantity
+      buy {
+        ...CraftBuyFields
+        __typename
+      }
+      make {
+        coins
+        activeSeconds
+        passiveSeconds
+        excludes {
+          item
+          quantity
+          __typename
+        }
+        __typename
+      }
+      __typename
+    }
+    __typename
+  }
+  work {
+    recipe {
+      ...CraftRecipeFields
+      __typename
+    }
+    runs
+    activeSeconds
+    passiveSeconds
+    missingTool
+    items
+    __typename
+  }
+  wholeWork {
+    recipe {
+      ...CraftRecipeFields
+      __typename
+    }
+    activeSeconds
+    items
+    __typename
+  }
+  wholeOnly {
+    item
+    quantity
+    __typename
+  }
+  leftovers {
+    item
+    quantity
+    filled
+    coins
+    __typename
+  }
+  __typename
+}

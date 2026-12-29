@@ -1,0 +1,62 @@
+{
+  "claim": [
+    {
+      "claimId": "300000000000000001",
+      "name": "Fixture Harbour",
+      "module": "idc-14",
+      "ownerId": "9107199254740993001",
+      "ownerName": "Wrenna",
+      "n": 2140,
+      "e": 5320,
+      "treasury": 48000,
+      "stallCount": 12,
+      "canManageStalls": true,
+      "rating": {
+        "average": 4.4,
+        "count": 9
+      }
+    },
+    {
+      "claimId": "300000000000000002",
+      "name": "The Grand Trading Hall of the Northern Confederation",
+      "module": "idc-3",
+      "ownerId": "100000000000000003",
+      "ownerName": "Bartholomew of the Outer Reaches",
+      "n": 5871,
+      "e": 4093,
+      "treasury": 48000,
+      "stallCount": 19,
+      "canManageStalls": false,
+      "rating": {
+        "average": 4.4,
+        "count": 9
+      }
+    },
+    {
+      "claimId": "300000000000000003",
+      "name": "Ropewalk",
+      "module": "idc-14",
+      "ownerId": "100000000000000004",
+      "ownerName": "Ropemaker Ned",
+      "n": 1204,
+      "e": 6630,
+      "treasury": 48000,
+      "stallCount": 1,
+      "canManageStalls": false,
+      "rating": null
+    },
+    {
+      "claimId": "300000000000000004",
+      "name": "Plankford",
+      "module": "idc-7",
+      "ownerId": "100000000000000005",
+      "ownerName": "Fenn",
+      "n": 3377,
+      "e": 2811,
+      "treasury": 48000,
+      "stallCount": 0,
+      "canManageStalls": false,
+      "rating": null
+    }
+  ]
+}

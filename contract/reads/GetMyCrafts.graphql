@@ -1,0 +1,51 @@
+query GetMyCrafts {
+  myCrafts {
+    accounts {
+      entityId
+      name
+      __typename
+    }
+    stations {
+      entityId
+      station {
+        name
+        nickname
+        icon
+        tier
+        buildingId
+        claim {
+          id
+          name
+          __typename
+        }
+        __typename
+      }
+      crafts {
+        entityId
+        accountId
+        itemId
+        isCargo
+        quantity
+        progress
+        total
+        isReady
+        __typename
+      }
+      passive {
+        accountId
+        recipeId
+        itemId
+        isCargo
+        quantity
+        queued
+        running
+        done
+        nextAt
+        lastAt
+        __typename
+      }
+      __typename
+    }
+    __typename
+  }
+}

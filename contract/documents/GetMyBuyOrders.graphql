@@ -1,0 +1,17 @@
+query GetMyBuyOrders {
+  myBuyOrders {
+    id
+    itemId
+    isCargoItem
+    itemName
+    itemTier
+    itemRarity
+    price
+    quantity
+    module
+    ownerId
+    ownerName
+    claimName
+    __typename
+  }
+}

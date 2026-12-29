@@ -1,0 +1,138 @@
+{
+  "savedCraftPlan": [
+    {
+      "slug": "PlankPlan1",
+      "name": "Planks for the workshop",
+      "author": {
+        "entityId": "9107199254740993001",
+        "name": "Wrenna"
+      },
+      "role": "OWNER",
+      "updatedAt": "2026-12-25T20:10:00Z",
+      "revision": 3,
+      "plan": {
+        "targets": [
+          {
+            "item": "6020003",
+            "quantity": 400,
+            "attempts": null
+          }
+        ],
+        "region": null,
+        "choices": [],
+        "sourcing": "AUTO",
+        "hourValue": null
+      },
+      "luck": "TYPICAL",
+      "countHeld": true,
+      "places": [],
+      "leftOut": [],
+      "players": [],
+      "claims": [],
+      "members": []
+    },
+    {
+      "slug": "RopePlan01",
+      "name": "Rope and cloth",
+      "author": {
+        "entityId": "9107199254740993001",
+        "name": "Wrenna"
+      },
+      "role": "OWNER",
+      "updatedAt": "2026-12-23T09:00:00Z",
+      "revision": 3,
+      "plan": {
+        "targets": [
+          {
+            "item": "6090004",
+            "quantity": 120,
+            "attempts": null
+          },
+          {
+            "item": "6070006",
+            "quantity": 60,
+            "attempts": null
+          }
+        ],
+        "region": null,
+        "choices": [],
+        "sourcing": "AUTO",
+        "hourValue": null
+      },
+      "luck": "TYPICAL",
+      "countHeld": true,
+      "places": [],
+      "leftOut": [],
+      "players": [],
+      "claims": [],
+      "members": []
+    },
+    {
+      "slug": "BreadPlan1",
+      "name": "Bread for the week",
+      "author": {
+        "entityId": "9107199254740993001",
+        "name": "Wrenna"
+      },
+      "role": "OWNER",
+      "updatedAt": "2026-12-12T09:00:00Z",
+      "revision": 3,
+      "plan": {
+        "targets": [
+          {
+            "item": "5170008",
+            "quantity": 10,
+            "attempts": null
+          }
+        ],
+        "region": null,
+        "choices": [],
+        "sourcing": "AUTO",
+        "hourValue": null
+      },
+      "luck": "TYPICAL",
+      "countHeld": true,
+      "places": [],
+      "leftOut": [],
+      "players": [],
+      "claims": [],
+      "members": []
+    },
+    {
+      "slug": "SharedPln1",
+      "name": "Town hall, tier 7",
+      "author": {
+        "entityId": "9107199254740993001",
+        "name": "Wrenna"
+      },
+      "role": "OWNER",
+      "updatedAt": "2026-12-24T17:30:00Z",
+      "revision": 3,
+      "plan": {
+        "targets": [
+          {
+            "item": "7020003",
+            "quantity": 9000,
+            "attempts": null
+          },
+          {
+            "item": "cargo:7000",
+            "quantity": 40,
+            "attempts": null
+          }
+        ],
+        "region": null,
+        "choices": [],
+        "sourcing": "AUTO",
+        "hourValue": null
+      },
+      "luck": "TYPICAL",
+      "countHeld": true,
+      "places": [],
+      "leftOut": [],
+      "players": [],
+      "claims": [],
+      "members": []
+    }
+  ]
+}

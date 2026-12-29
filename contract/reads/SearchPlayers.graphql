@@ -1,0 +1,7 @@
+query SearchPlayers($search: String!, $limit: Int) {
+  searchPlayers(search: $search, limit: $limit) {
+    entityId
+    username
+    __typename
+  }
+}
