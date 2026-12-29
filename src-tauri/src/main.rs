@@ -207,8 +207,7 @@ fn setup(app: &mut App, args: Args, shown: Shown) -> Result<(), Box<dyn std::err
         Some(_) => Some(updates::updater(app.handle())?),
         None => None,
     };
-    // An update has just ended, and settings was open for it.
-    let comes_back = settings.reopens();
+    let after_update = settings.after_update();
 
     let (engine, handle) = Engine::new(Options {
         build,
@@ -249,7 +248,8 @@ fn setup(app: &mut App, args: Args, shown: Shown) -> Result<(), Box<dyn std::err
         },
         hotkeys,
     )?;
-    if comes_back || (signed_out && !args.tray && !args.again) {
+    // After an update during the game it stays closed, signed in or not: it would open over the game.
+    if after_update.unwrap_or(signed_out && !args.tray && !args.again) {
         app_windows::open_settings(app.handle());
     }
     Ok(())

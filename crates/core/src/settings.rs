@@ -253,9 +253,9 @@ impl Settings {
         true
     }
 
-    /// Whether an update that settings was open for has just ended, one way or the other.
-    pub fn reopens(&self) -> bool {
-        self.updates.trying.as_ref().is_some_and(|it| it.reopen)
+    /// If an update has just ended, one way or the other: whether settings opens again.
+    pub fn after_update(&self) -> Option<bool> {
+        self.updates.trying.as_ref().map(|it| it.reopen)
     }
 
     /// What this account pinned.

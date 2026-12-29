@@ -10,8 +10,4 @@ works: boolean, } | { "kind": "looking" } | { "kind": "lookFailed" } | { "kind":
 /**
  * Why it is worth having.
  */
-reason: UpdateReason, 
-/**
- * If false it waits until the game is closed.
- */
-atOnce: boolean, } | { "kind": "waiting", version: string, } | { "kind": "downloading", version: string, percent: number, } | { "kind": "installing", version: string, } | { "kind": "failed", version: string, why: UpdateFailure, };
+reason: UpdateReason, } | { "kind": "downloading", version: string, percent: number, } | { "kind": "installing", version: string, } | { "kind": "failed", version: string, why: UpdateFailure, };

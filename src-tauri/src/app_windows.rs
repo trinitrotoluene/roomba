@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use rumterm_core::{EngineHandle, Input, OVERLAY_SIZE, SettingsEvent};
 use tauri::webview::{DownloadEvent, NewWindowResponse, PageLoadEvent, PermissionResponse};
 use tauri::{
-    AppHandle, Manager, PhysicalPosition, PhysicalSize, Url, WebviewUrl, WebviewWindow,
+    AppHandle, Manager, PhysicalPosition, PhysicalSize, Runtime, Url, WebviewUrl, WebviewWindow,
     WebviewWindowBuilder, WindowEvent, Wry,
 };
 
@@ -23,13 +23,13 @@ pub const SETTINGS: &str = "settings";
 #[derive(Default)]
 pub struct Ids(Mutex<HashMap<&'static str, WindowId>>);
 
-fn ids(app: &AppHandle) -> MutexGuard<'_, HashMap<&'static str, WindowId>> {
+fn ids<R: Runtime>(app: &AppHandle<R>) -> MutexGuard<'_, HashMap<&'static str, WindowId>> {
     let ids = app.state::<Ids>().inner();
     ids.0.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// None while there is no such window.
-pub fn id(app: &AppHandle, label: &str) -> Option<WindowId> {
+pub fn id<R: Runtime>(app: &AppHandle<R>, label: &str) -> Option<WindowId> {
     ids(app).get(label).copied()
 }
 
@@ -169,9 +169,9 @@ pub fn close_settings(app: &AppHandle) {
     }
 }
 
-/// Settings is about to close. The game gets the keyboard back if settings had it over the game: before it closes, as
-/// Windows picks a window itself afterwards, and may refuse us.
-fn give_focus_back(app: &AppHandle) {
+/// Settings is about to close, or to go with the program for an update. The game gets the keyboard back if settings had
+/// it over the game: before it closes, as Windows picks a window itself afterwards, and may refuse us.
+pub fn give_focus_back<R: Runtime>(app: &AppHandle<R>) {
     let settings = id(app, SETTINGS);
     let has_focus = settings.is_some() && platform::foreground() == settings;
     let game = app.state::<Arc<GameWatch>>().game_in_front();

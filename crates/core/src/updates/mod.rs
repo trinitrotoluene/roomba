@@ -1,5 +1,5 @@
 //! Updating the program itself: when to look for a new version, what the player reads of it, and when it may be put in
-//! place of this one. Only the player's click does that, and never while the game runs, unless this version no longer works.
+//! place of this one. Only the player's click does that. While the game runs it shows no window, to leave the game in front.
 //!
 //! `fetch` brings the files, and the shell's [`Installer`] checks who signed them.
 
@@ -258,7 +258,6 @@ impl Updates {
                     self.due = self.due.min(self.tried_at.map_or(now, |at| at + HOUR));
                 }
                 if self.wanted
-                    && around.may_replace()
                     && let Some(release) = &self.found
                 {
                     tracing::info!(version = %release.version, "downloading the update");
@@ -277,10 +276,11 @@ impl Updates {
                     self.doing = Doing::Looking(start(Job::LookForUpdate(other)));
                 }
             }
-            Doing::Ready if around.may_replace() => {
+            Doing::Ready => {
                 if let Some(release) = &self.found {
                     notes.trying = Some(Trying {
                         version: release.version.to_string(),
+                        // Never over the game.
                         reopen: around.settings_open && !around.game_runs,
                     });
                     self.doing = Doing::Noting;
@@ -450,15 +450,20 @@ impl Updates {
             (Doing::Downloading { percent, .. }, ..) => {
                 UpdateState::Downloading { version, percent }
             }
-            (Doing::Noting | Doing::Installing, ..) => UpdateState::Installing { version },
-            (Doing::Ready, ..) => UpdateState::Waiting { version },
+            (Doing::Ready | Doing::Noting | Doing::Installing, ..) => {
+                UpdateState::Installing { version }
+            }
             _ if self.asked => UpdateState::Looking,
             (_, Some(Failed::ToLook), _) => UpdateState::LookFailed,
             (_, Some(Failed::With(why, version)), _) => UpdateState::Failed {
                 version: version.clone(),
                 why: *why,
             },
-            (_, None, Some(_)) if self.wanted => UpdateState::Waiting { version },
+            // It starts in a moment.
+            (_, None, Some(_)) if self.wanted => UpdateState::Downloading {
+                version,
+                percent: 0,
+            },
             (_, None, Some(found)) => UpdateState::Found {
                 version,
                 reason: if around.out_of_date {
@@ -468,7 +473,6 @@ impl Updates {
                 } else {
                     UpdateReason::Ordinary
                 },
-                at_once: around.may_replace(),
             },
             (_, None, None) => UpdateState::Newest {
                 works: !around.out_of_date,
@@ -516,12 +520,5 @@ impl Updates {
             )),
             link: None,
         })
-    }
-}
-
-impl Around {
-    /// The program goes away for some seconds. A version that no longer works is no loss.
-    fn may_replace(self) -> bool {
-        !self.game_runs || self.out_of_date
     }
 }

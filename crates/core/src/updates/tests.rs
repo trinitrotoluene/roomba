@@ -128,43 +128,46 @@ fn nothing_is_brought_or_installed_without_a_click_however_long_the_game_is_clos
 }
 
 #[test]
-fn a_click_during_the_game_waits_until_it_is_closed_and_can_be_taken_back() {
-    let mut run = Run::found("1.3.0", false);
-    let found = |at_once| UpdateState::Found {
-        version: "1.3.0".to_owned(),
-        reason: UpdateReason::Ordinary,
-        at_once,
+fn a_click_brings_and_installs_it_also_during_the_game_but_then_without_a_window() {
+    let no_game = Around {
+        game_runs: false,
+        ..IN_ABOUT
     };
-    assert_eq!(run.state(PLAYING), found(false));
-    run.wish(UpdateWish::Install);
-    assert_eq!(run.after(HOUR, PLAYING), None);
-    let version = "1.3.0".to_owned();
-    assert_eq!(run.state(PLAYING), UpdateState::Waiting { version });
-    run.wish(UpdateWish::Cancel);
-    assert_eq!(run.after(HOUR, CLOSED), None);
-    assert_eq!(run.state(CLOSED), found(true));
+    // The game may start or end while it comes: what counts is the moment of the installation.
+    for (before, around) in [(no_game, IN_ABOUT), (IN_ABOUT, no_game)] {
+        let mut run = Run::found("1.3.0", false);
+        let found = UpdateState::Found {
+            version: "1.3.0".to_owned(),
+            reason: UpdateReason::Ordinary,
+        };
+        assert_eq!(run.state(before), found);
+        run.wish(UpdateWish::Install);
+        let download = Job::DownloadUpdate(release("1.3.0", false));
+        assert_eq!(run.after(0, before), Some(download));
+        run.hear(UpdateNews::Percent(40));
+        run.wish(UpdateWish::Cancel);
+        assert_eq!(run.after(HOUR, before), None);
+        assert_eq!(run.state(before), found);
 
-    run.wish(UpdateWish::Install);
-    let download = Job::DownloadUpdate(release("1.3.0", false));
-    assert_eq!(run.after(0, CLOSED), Some(download));
-    run.hear(UpdateNews::Percent(40));
-    // The game is back before all of it is here.
-    run.hear(UpdateNews::Downloaded(Ok(())));
-    run.after(0, PLAYING);
-    assert!(run.updates.noted(PLAYING).is_none());
-    assert_eq!(run.notes.trying, None);
-    run.after(HOUR, CLOSED);
-    assert!(run.notes.trying.is_some(), "it is written down first");
-    let install = Job::InstallUpdate {
-        release: release("1.3.0", false),
-        quietly: false,
-    };
-    assert_eq!(run.updates.noted(CLOSED), Some(install));
-    assert!(run.updates.noted(CLOSED).is_none(), "only once");
+        run.wish(UpdateWish::Install);
+        assert!(run.after(0, before).is_some());
+        run.hear(UpdateNews::Downloaded(Ok(())));
+        assert!(run.updates.noted(around).is_none());
+        run.after(0, around);
+        let trying = run.notes.trying.clone();
+        let trying = trying.expect("it is written down first");
+        assert_eq!(trying.reopen, !around.game_runs, "never over the game");
+        let install = Job::InstallUpdate {
+            release: release("1.3.0", false),
+            quietly: around.game_runs,
+        };
+        assert_eq!(run.updates.noted(around), Some(install));
+        assert!(run.updates.noted(around).is_none(), "only once");
+    }
 }
 
 #[test]
-fn a_version_that_no_longer_works_looks_at_once_and_may_be_replaced_during_the_game() {
+fn a_version_that_no_longer_works_looks_at_once_and_then_hourly() {
     let dead = Around {
         out_of_date: true,
         ..PLAYING
@@ -182,13 +185,6 @@ fn a_version_that_no_longer_works_looks_at_once_and_may_be_replaced_during_the_g
     run.wish(UpdateWish::Install);
     assert!(matches!(run.after(0, dead), Some(Job::DownloadUpdate(_))));
     assert_eq!(run.updates.way_out(), WayOut::UnderWay);
-    run.hear(UpdateNews::Downloaded(Ok(())));
-    run.after(0, dead);
-    let job = run.updates.noted(dead);
-    assert!(matches!(
-        job,
-        Some(Job::InstallUpdate { quietly: true, .. })
-    ));
 }
 
 #[test]

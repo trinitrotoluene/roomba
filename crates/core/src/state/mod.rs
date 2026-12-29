@@ -189,7 +189,7 @@ impl State {
         now: i64,
     ) -> Self {
         let before = settings.updates.clone();
-        let comes_back = settings.reopens();
+        let comes_back = settings.after_update() == Some(true);
         let updates = Updates::new(
             updates,
             &build.version,

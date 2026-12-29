@@ -204,11 +204,10 @@ const states: Record<string, SettingsView> = {
   "update-not-set-up": updating({ kind: "notSetUp" }),
   "update-looking": updating({ kind: "looking" }),
   "update-look-failed": updating({ kind: "lookFailed" }),
-  "update-found": updating({ kind: "found", version, reason: "ordinary", atOnce: true }),
-  "update-found-in-game": updating({ kind: "found", version, reason: "security", atOnce: false }),
-  "update-needed": updating({ kind: "found", version, reason: "needed", atOnce: true }),
+  "update-found": updating({ kind: "found", version, reason: "ordinary" }),
+  "update-found-security": updating({ kind: "found", version, reason: "security" }),
+  "update-needed": updating({ kind: "found", version, reason: "needed" }),
   "update-needed-none-yet": updating({ kind: "newest", works: false }),
-  "update-waiting": updating({ kind: "waiting", version }),
   "update-downloading": updating({ kind: "downloading", version, percent: 60 }),
   "update-installing": updating({ kind: "installing", version }),
   "update-not-downloaded": updating({ kind: "failed", version, why: "notDownloaded" }),
@@ -227,7 +226,7 @@ const states: Record<string, SettingsView> = {
     },
   ),
   "update-marked": {
-    ...updating({ kind: "found", version, reason: "ordinary", atOnce: true }, { marked: true }),
+    ...updating({ kind: "found", version, reason: "ordinary" }, { marked: true }),
     section: "general",
   },
   notice: {

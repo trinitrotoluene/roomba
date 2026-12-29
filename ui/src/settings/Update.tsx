@@ -79,23 +79,11 @@ export function Update({ update: { state, lookedAtMs, news }, own }: Props) {
           <Row label={state.reason === "needed" ? <Warning>{text}</Warning> : text}>
             <span className={styles.beside}>
               {page("What's new")}
-              {button(
-                state.atOnce ? `Update to ${state.version}` : "Update when I close the game",
-                "install",
-              )}
+              {button(`Update to ${state.version}`, "install")}
             </span>
           </Row>
         );
       }
-      case "waiting":
-        return (
-          <Row label={`${state.version} installs when you close the game`}>
-            <span className={styles.beside}>
-              {page("What's new")}
-              {button("Cancel", "cancel")}
-            </span>
-          </Row>
-        );
       case "downloading":
         return (
           <Row label={`Downloading ${state.version}`}>

@@ -11,7 +11,7 @@ use tauri::plugin::TauriPlugin;
 use tauri::{AppHandle, Runtime};
 use tauri_plugin_updater::{Config, Update, UpdaterBuilder, UpdaterExt};
 
-use crate::{ending, logging};
+use crate::{app_windows, ending, logging};
 
 /// What `pnpm tauri signer generate` wrote for the public. The other half, which signs, is the maintainer's alone.
 /// Empty: this program can't update itself.
@@ -90,6 +90,10 @@ impl<R: Runtime> Installer for ByLibrary<R> {
             app.cleanup_before_exit();
             logging::finish();
         })?;
+        if quietly {
+            // The game runs, and settings goes with the program.
+            app_windows::give_focus_back(&self.0);
+        }
         // On Windows it comes back only if the installer couldn't start.
         let done = update.install(file).map_err(|error| error.to_string());
         if done.is_ok() || is_over.load(Ordering::Relaxed) {

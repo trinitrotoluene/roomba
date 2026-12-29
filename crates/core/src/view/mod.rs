@@ -538,12 +538,6 @@ pub enum UpdateState {
         version: String,
         /// Why it is worth having.
         reason: UpdateReason,
-        /// If false it waits until the game is closed.
-        at_once: bool,
-    },
-    /// Until the game is closed, as the player clicked during it.
-    Waiting {
-        version: String,
     },
     Downloading {
         version: String,
@@ -585,7 +579,7 @@ pub enum UpdateFailure {
 #[ts(export)]
 pub enum UpdateWish {
     Look,
-    /// Once the game is closed, unless this version no longer works.
+    /// At once, also while the game runs.
     Install,
     Cancel,
 }
