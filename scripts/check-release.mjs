@@ -25,6 +25,8 @@ const tests = await readFile(join(root, "src-tauri/src/updates/tests.rs"), "utf8
 const testKey = /TEST_KEY: &str\s*=\s*"(.+)"/.exec(tests)?.[1];
 if (!testKey || program.includes(testKey)) fail("The program contains the tests' key for updates.");
 if (key === "") console.log("It has no key for updates, so it can't update itself.");
+// Nothing in the lock test looks for updates, so the compiler leaves the key out.
+else if (test === "lock-test") console.log("It never looks for updates.");
 else if (program.includes(key)) console.log("It can update itself.");
 else fail("The program doesn't contain src-tauri/update-key.pub.");
 
