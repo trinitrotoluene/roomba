@@ -3090,7 +3090,7 @@ dependencies = [
 
 [[package]]
 name = "rumterm-core"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "base64 0.23.1",
  "futures-util",
@@ -3111,7 +3111,7 @@ dependencies = [
 
 [[package]]
 name = "rumterm-overlay"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "keyring",
  "rumterm-core",
