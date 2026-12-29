@@ -3,7 +3,7 @@
 <!-- The program shows the part about its own version in Settings, under About, as plain text: a heading that is the version alone, and
 one line for each thing. -->
 
-## Next
+## 0.9.2
 
 - You can now install an update while the game runs. The overlay goes away for a moment, then it comes back
 
