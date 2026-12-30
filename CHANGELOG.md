@@ -3,7 +3,7 @@
 <!-- The program shows the part about its own version in Settings, under About, as plain text: a heading that is the version alone, and
 one line for each thing. -->
 
-## Next
+## 0.9.4
 
 - What you gather now shows without a gathering session too: the worth, the items and your XP. It comes at your first gather, and goes
   10 minutes after the last one. With a pinned plan, the plan goes on from it. Nothing is kept: for that, start a session
