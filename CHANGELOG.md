@@ -3,6 +3,13 @@
 <!-- The program shows the part about its own version in Settings, under About, as plain text: a heading that is the version alone, and
 one line for each thing. -->
 
+## Next
+
+- What you gather now shows without a gathering session too: the worth, the items and your XP. It comes at your first gather, and goes
+  10 minutes after the last one. With a pinned plan, the plan goes on from it. Nothing is kept: for that, start a session
+- When you start a session while you gather, you can choose: keep what you have gathered until then, or start from zero
+- Loot from monsters that the pinned plan needs now shows in the plan's progress. It does not count as gathered
+
 ## 0.9.3
 
 - What your characters craft now shows without a gathering session too, until 3 minutes after the last step. With a pinned plan, the plan

@@ -175,6 +175,36 @@ pub struct GatheringSession {
     pub hourly: Option<f64>,
     #[prost(message, repeated, tag = "6")]
     pub items: Vec<SessionItem>,
+    #[prost(message, optional, tag = "7")]
+    pub now: Option<GatheringNow>,
+    #[prost(message, repeated, tag = "8")]
+    pub loot: Vec<LootItem>,
+}
+
+/// What is gathered while no session runs.
+#[derive(Clone, PartialEq, Message)]
+pub struct GatheringNow {
+    #[prost(int64, tag = "1")]
+    pub elapsed_seconds: i64,
+    #[prost(double, optional, tag = "2")]
+    pub worth: Option<f64>,
+    #[prost(double, optional, tag = "3")]
+    pub hourly: Option<f64>,
+    #[prost(message, repeated, tag = "4")]
+    pub items: Vec<SessionItem>,
+    #[prost(message, repeated, tag = "5")]
+    pub loot: Vec<LootItem>,
+}
+
+/// What monsters gave.
+#[derive(Clone, PartialEq, Message)]
+pub struct LootItem {
+    #[prost(int32, tag = "1")]
+    pub item_id: i32,
+    #[prost(bool, tag = "2")]
+    pub is_cargo: bool,
+    #[prost(int64, tag = "3")]
+    pub quantity: i64,
 }
 
 #[derive(Clone, PartialEq, Message)]

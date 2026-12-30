@@ -31,10 +31,10 @@ pub struct OverlayView {
     /// One line in place of the figures.
     pub notice: Option<Notice>,
     pub session: SessionView,
-    /// What gathering gave in the running session. None while none runs, or none was read yet.
+    /// What gathering gave in the running session, or gives while none runs. None: nothing is gathered, or none was read yet.
     pub gathering: Option<GatheringView>,
-    /// Those of the player's characters that crafted or gained XP in the running session. While none runs, those that craft,
-    /// until some minutes after their last step. None if the server doesn't tell.
+    /// Those of the player's characters that crafted or gained XP in the running session, or since the gathering without one
+    /// began. Else those that craft, until some minutes after their last step. None if the server doesn't tell.
     pub crafting: Vec<CrafterView>,
     /// The passive crafts of the player's characters, with a session or without one, by `place`.
     pub passive: Vec<PassiveView>,
@@ -79,11 +79,13 @@ pub struct NoticeView {
     pub link: Option<CardLink>,
 }
 
-/// The figures of a session of gathering.
+/// The figures of a session of gathering, or of gathering without one.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct GatheringView {
+    /// None runs: it comes and goes by itself, and nothing of it is kept.
+    pub no_session: bool,
     /// The clock shows the time since then.
     pub clock_zero_ms: i64,
     /// At its longest: 12 hours.
@@ -96,6 +98,8 @@ pub struct GatheringView {
     pub tracked_seconds: i64,
     /// Those gained in the last minute, and the two most gathered of the others.
     pub items: Vec<GatheredView>,
+    /// In the same way what monsters gave, in none of the figures above.
+    pub loot: Vec<GatheredView>,
     pub read_at_ms: i64,
     /// Its figures are old: it says when they were read.
     pub stale: bool,
@@ -122,7 +126,7 @@ pub struct GainView {
     pub at_ms: i64,
 }
 
-/// What a character did in the session, but for what it gathered. Without a session only its craft.
+/// What a character did in the session, but for what it gathered. While nothing is gathered only its craft.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -131,7 +135,7 @@ pub struct CrafterView {
     pub name: String,
     /// As in `StaminaView`.
     pub place: Option<u32>,
-    /// None: it gained no XP yet, or no session runs.
+    /// None: it gained no XP yet, or nothing is gathered.
     pub skill: Option<SkillView>,
     /// None: it crafted nothing yet.
     pub craft: Option<CraftView>,
@@ -145,7 +149,7 @@ pub struct SkillView {
     /// The game's.
     pub id: i32,
     pub name: String,
-    /// In the session.
+    /// In the session, or since the gathering without one began.
     pub xp: i64,
     /// Lately. None: too early to say.
     pub hourly: Option<i64>,

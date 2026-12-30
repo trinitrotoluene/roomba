@@ -49,4 +49,6 @@ pub enum FailureReason {
     Unreachable,
     /// Whether it happened isn't known.
     Unsure,
+    /// The session did start, but from zero: there was nothing to keep.
+    NothingKept,
 }

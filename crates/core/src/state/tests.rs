@@ -9,6 +9,7 @@ use crate::game::GameMode;
 use crate::input::{Answer, Auth, Loss, Seen, SocketEvent};
 use crate::jobs::Failure;
 use crate::view::overlay::CrafterView;
+use crate::view::overlay::OverlayView;
 use crate::view::{
     CardKind, FailureReason, HotkeysView, Movement, OptionsView, PlanState, Rarity, SessionState,
     SessionView, SoundOptions,
@@ -86,7 +87,8 @@ fn tell(state: &mut State, answer: Answer, now: i64) {
 fn gathering_that_is_refused_says_its_age_though_other_answers_come() {
     let mut state = online();
     let reading = Reading {
-        id: "session".to_owned(),
+        loot: None,
+        id: Some("session".to_owned()),
         elapsed_seconds: 600,
         tracked_seconds: 600,
         worth: 100.0,
@@ -149,7 +151,8 @@ fn what_is_crafted_shows_without_a_session_too_but_no_xp_gained_and_never_to_ano
     let mut state = online();
     let reading = |id: &str| {
         Answer::Reading(Ok(Some(Reading {
-            id: id.to_owned(),
+            loot: None,
+            id: Some(id.to_owned()),
             elapsed_seconds: 600,
             tracked_seconds: 600,
             worth: 0.0,
@@ -221,7 +224,8 @@ fn a_session_is_seen_as_the_server_tells_of_it_and_asked_for_seldom_until_the_co
     const MINUTE: i64 = 60_000;
     let mut state = online();
     let reading = |logs: i64| Reading {
-        id: "a".to_owned(),
+        loot: None,
+        id: Some("a".to_owned()),
         elapsed_seconds: 600,
         tracked_seconds: 600,
         worth: 0.0,
@@ -336,6 +340,152 @@ fn what_grew_is_told_of_until_it_is_harvested() {
     assert_eq!(told(&mut state, 0, 1), []);
 }
 
+/// The figures of gathering without a session come with the socket alone.
+#[test]
+fn gathering_without_a_session_leaves_the_session_idle_until_the_player_starts_one() {
+    let mut state = ready_to_click(false);
+    let told = |state: &mut State, reading, now| {
+        tell(state, Answer::Socket(SocketEvent::Session(reading)), now);
+    };
+    let without = |logs| Reading {
+        loot: None,
+        id: None,
+        items: vec![Gathered {
+            key: "1".to_owned(),
+            quantity: logs,
+            worth: None,
+        }],
+        ..a_reading()
+    };
+    // None: no figures. Else whether they are of no session, and whether XP shows with them.
+    let shows = |state: &State, now| {
+        let view = state.overlay(now);
+        let has_xp = view.crafting.iter().any(|it| it.skill.is_some());
+        view.gathering.map(|it| (it.no_session, has_xp))
+    };
+    let session = |state: &State| state.session_view().state;
+
+    tell(&mut state, progress(1, 5), START);
+    assert_eq!(shows(&state, START), None);
+    told(&mut state, Some(without(3)), START + 1_000);
+    assert_eq!(shows(&state, START + 1_000), Some((true, true)));
+    assert_eq!(session(&state), SessionState::Idle);
+
+    state.apply(Input::StartSession { keep: false }, START + 2_000);
+    let (ticket, _) = change(&mut state).unwrap();
+    told(&mut state, Some(without(4)), START + 2_100);
+    let started = Answer::SessionChanged(Ok(()));
+    state.apply(Input::Answer(ticket, started), START + 2_200);
+    // It was on its way as the session started.
+    told(&mut state, Some(without(5)), START + 2_300);
+    assert_eq!(session(&state), SessionState::Running);
+    assert_eq!(shows(&state, START + 2_300), Some((true, true)));
+    let begun = Reading {
+        loot: None,
+        elapsed_seconds: 0,
+        ..a_reading()
+    };
+    tell(&mut state, Answer::Reading(Ok(Some(begun))), START + 2_500);
+    // What was gained before it isn't the session's, and what is being crafted goes on.
+    assert_eq!(shows(&state, START + 2_500), Some((false, false)));
+    assert!(state.overlay(START + 2_500).crafting[0].craft.is_some());
+
+    // Another began while the connection was gone. Its XP is told of first.
+    let lost = SocketEvent::Lost(Loss::Network);
+    tell(&mut state, Answer::Socket(lost), START + 3_000);
+    tell(
+        &mut state,
+        Answer::Socket(SocketEvent::Open),
+        START + 60_000,
+    );
+    tell(&mut state, progress(1, 6), START + 60_000);
+    let another = Reading {
+        loot: None,
+        id: Some("another".to_owned()),
+        ..a_reading()
+    };
+    told(&mut state, Some(another), START + 60_000);
+    assert_eq!(shows(&state, START + 60_000), Some((false, true)));
+
+    told(&mut state, None, START + 61_000);
+    assert_eq!(shows(&state, START + 61_000), None);
+    told(&mut state, Some(without(3)), START + 62_000);
+    let out = Auth::SignedOut { reason: None };
+    tell(&mut state, Answer::Auth(out), START + 63_000);
+    assert_eq!(shows(&state, START + 63_000), None);
+}
+
+/// How a click on Start went that was made two seconds after the gathering without a session was told of.
+fn started(keep: bool, first_xp_at: Option<i64>) -> OverlayView {
+    let mut state = ready_to_click(false);
+    let without = Reading {
+        loot: None,
+        id: None,
+        ..a_reading()
+    };
+    tell(&mut state, progress(1, 5), START);
+    let told = Answer::Socket(SocketEvent::Session(Some(without)));
+    tell(&mut state, told, START);
+    state.apply(Input::StartSession { keep }, START + 2_000);
+    let (ticket, change) = change(&mut state).unwrap();
+    assert_eq!(change == Change::Keep, keep);
+    let started = Answer::SessionChanged(Ok(()));
+    state.apply(Input::Answer(ticket, started), START + 2_200);
+    if let Some(at) = first_xp_at {
+        tell(&mut state, progress(1, 6), at);
+    }
+    let session = Reading {
+        loot: None,
+        elapsed_seconds: if keep { 602 } else { 0 },
+        ..a_reading()
+    };
+    tell(
+        &mut state,
+        Answer::Reading(Ok(Some(session))),
+        START + 2_500,
+    );
+    state.overlay(START + 2_500)
+}
+
+#[test]
+fn a_session_has_the_xp_of_before_it_only_if_it_keeps_it() {
+    let xp = |view: &OverlayView| view.crafting[0].skill.as_ref().map(|it| it.xp);
+    assert_eq!(xp(&started(false, None)), None);
+    // Its own can come before it.
+    assert_eq!(xp(&started(false, Some(START + 2_400))), Some(6));
+    let kept = started(true, None);
+    assert_eq!(xp(&kept), Some(5));
+    assert_eq!(
+        kept.gathering.unwrap().clock_zero_ms,
+        START - 600_000,
+        "the screens tell by it that nothing began anew"
+    );
+}
+
+#[test]
+fn gathering_without_a_session_goes_once_nobody_tells_of_it() {
+    let mut state = ready_to_click(false);
+    let without = Reading {
+        loot: None,
+        id: None,
+        ..a_reading()
+    };
+    let told = SocketEvent::Session(Some(without));
+    tell(&mut state, Answer::Socket(told), START);
+    let lost = Answer::Socket(SocketEvent::Lost(Loss::Network));
+    tell(&mut state, lost, START + 1_000);
+    // It can still be asked whether a session runs.
+    tell(&mut state, Answer::Running(Ok(None)), START + 2_000);
+    let is_stale = |now| state.overlay(now).gathering.map(|it| it.stale);
+    assert_eq!(is_stale(START + 14_999), Some(false));
+    assert_eq!(is_stale(START + 15_000), Some(true));
+    assert_eq!(
+        state.gathering.deadline(START + 15_000),
+        Some(START + 75_000)
+    );
+    assert_eq!(is_stale(START + 75_000), None);
+}
+
 /// Numbers that whoever controls the site could send. A sum that overflows ends a debug build, and so this test.
 #[test]
 fn no_number_of_the_servers_is_too_much() {
@@ -344,7 +494,8 @@ fn no_number_of_the_servers_is_too_much() {
         let now = START + 1_000 * index as i64;
         let small = number.signum() as i32 * i32::MAX;
         let reading = Reading {
-            id: "session".to_owned(),
+            loot: None,
+            id: Some("session".to_owned()),
             elapsed_seconds: number,
             tracked_seconds: number,
             worth: f64::MAX,
@@ -666,7 +817,8 @@ fn ready_to_click(runs: bool) -> State {
 
 fn a_reading() -> Reading {
     Reading {
-        id: "session".to_owned(),
+        loot: None,
+        id: Some("session".to_owned()),
         elapsed_seconds: 600,
         tracked_seconds: 600,
         worth: 100.0,
@@ -691,9 +843,9 @@ fn a_start_right_after_an_end_that_a_poll_found_is_a_second_click() {
     let mut state = ready_to_click(true);
     tell(&mut state, Answer::Reading(Ok(None)), START + 5_000);
 
-    state.apply(Input::StartSession, START + 6_900);
+    state.apply(Input::StartSession { keep: false }, START + 6_900);
     assert_eq!(change(&mut state), None);
-    state.apply(Input::StartSession, START + 7_000);
+    state.apply(Input::StartSession { keep: false }, START + 7_000);
     let started = change(&mut state).map(|(_, change)| change);
     assert_eq!(started, Some(Change::Start));
 }
@@ -723,7 +875,7 @@ fn a_reading_from_before_an_end_does_not_bring_the_session_back() {
 #[test]
 fn a_start_that_worked_after_all_takes_its_failure_away() {
     let mut state = ready_to_click(false);
-    state.apply(Input::StartSession, START);
+    state.apply(Input::StartSession { keep: false }, START);
     let (ticket, _) = change(&mut state).unwrap();
     let failed = Answer::SessionChanged(Err(FailureReason::Unsure));
     state.apply(Input::Answer(ticket, failed), START + 20_000);
@@ -739,9 +891,26 @@ fn a_start_that_worked_after_all_takes_its_failure_away() {
 }
 
 #[test]
+fn a_start_that_kept_nothing_runs_and_says_so() {
+    let mut state = ready_to_click(false);
+    state.apply(Input::StartSession { keep: true }, START);
+    let (ticket, _) = change(&mut state).unwrap();
+    let started = Answer::SessionChanged(Err(FailureReason::NothingKept));
+    state.apply(Input::Answer(ticket, started), START + 200);
+    let reading = Answer::Reading(Ok(Some(a_reading())));
+    tell(&mut state, reading, START + 500);
+    let view = state.session_view();
+    assert_eq!(view.state, SessionState::Running);
+    assert_eq!(view.failure.unwrap().reason, FailureReason::NothingKept);
+
+    tell(&mut state, Answer::Reading(Ok(None)), START + 1_000);
+    assert_eq!(state.session_view().failure, None);
+}
+
+#[test]
 fn signing_out_forgets_a_start_under_way() {
     let mut state = ready_to_click(false);
-    state.apply(Input::StartSession, START);
+    state.apply(Input::StartSession { keep: false }, START);
     let (ticket, _) = change(&mut state).unwrap();
     let (reply, _) = tokio::sync::oneshot::channel();
     state.apply(Input::Command(Command::SignOut { reply }), START);

@@ -308,14 +308,15 @@ mod tests {
     impl Backend for Session {
         fn start(&self, ticket: Ticket, job: Job) {
             if let Job::ChangeSession { change, .. } = job {
-                self.runs.store(change == Change::Start, Ordering::Relaxed);
+                self.runs.store(change != Change::End, Ordering::Relaxed);
             }
             let runs = self.runs.load(Ordering::Relaxed);
             let answer = match job {
                 Job::ChangeSession { .. } => Answer::SessionChanged(Ok(())),
                 Job::Running => Answer::Running(Ok(runs.then(String::new))),
                 Job::Reading => Answer::Reading(Ok(runs.then(|| Reading {
-                    id: String::new(),
+                    loot: None,
+                    id: Some(String::new()),
                     elapsed_seconds: 0,
                     tracked_seconds: 0,
                     worth: 0.0,
@@ -375,7 +376,7 @@ mod tests {
         overlay.wait_for(is(SessionState::Idle)).await.unwrap();
 
         let clicked = Instant::now();
-        handle.tell(Input::StartSession);
+        handle.tell(Input::StartSession { keep: false });
         overlay.wait_for(is(SessionState::Starting)).await.unwrap();
         overlay.wait_for(is(SessionState::Running)).await.unwrap();
         assert!(clicked.elapsed() < Duration::from_millis(350));

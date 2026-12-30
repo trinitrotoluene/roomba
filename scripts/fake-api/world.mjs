@@ -48,6 +48,8 @@ const PLANK = 6020003;
 export const world = {
   nextPlayer: 0,
   session: null,
+  /** What is gathered while none runs. */
+  now: null,
   /** The accounts of the last start. */
   included: [],
   refuseStart: false,
@@ -97,22 +99,37 @@ export const world = {
   noLive: false,
 };
 
-export function startSession() {
+/** `keep`: with what is gathered without one. False if there is nothing. */
+export function startSession(keep = false) {
+  const { now } = world;
+  world.now = null;
+  const id = `00000000-0000-4000-8000-${String(Date.now()).slice(-12)}`;
+  if (keep && now) {
+    world.session = { ...now, id };
+    return true;
+  }
   world.session = {
-    id: `00000000-0000-4000-8000-${String(Date.now()).slice(-12)}`,
+    id,
     startedAt: Date.now(),
     quantities: { [ROPE]: 120, [INGOT]: 40 },
   };
+  return false;
 }
 
 export function gain(item = ROPE, quantity = 12) {
-  if (!world.session) return;
-  const { quantities } = world.session;
+  const gathers = world.session ?? world.now;
+  if (!gathers) return;
+  const { quantities } = gathers;
   quantities[item] = (quantities[item] ?? 0) + quantity;
 }
 
-export function report() {
-  const session = world.session;
+/** Gathers without a session. It begins with the first. */
+export function gatherNow() {
+  world.now ??= { startedAt: Date.now(), quantities: {} };
+  gain();
+}
+
+export function report(session = world.session) {
   if (!session) return null;
   const elapsedSeconds = Math.floor((Date.now() - session.startedAt) / 1000);
   const prices = { [ROPE]: 41, [INGOT]: 9.5 };

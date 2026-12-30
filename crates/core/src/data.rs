@@ -11,10 +11,11 @@ pub struct Account {
     pub name: String,
 }
 
-/// A gathering session as it stands.
+/// A gathering session as it stands, or what is gathered without one.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Reading {
-    pub id: String,
+    /// The session's. None: none runs.
+    pub id: Option<String>,
     pub elapsed_seconds: i64,
     /// Without what wasn't tracked: what an hourly figure is over.
     pub tracked_seconds: i64,
@@ -22,6 +23,8 @@ pub struct Reading {
     /// Not known in its first minutes.
     pub hourly: Option<f64>,
     pub items: Vec<Gathered>,
+    /// What monsters gave, in none of the figures. None: it doesn't say.
+    pub loot: Option<Vec<Gathered>>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -48,7 +51,7 @@ pub struct Stamina {
     pub starving_at_ms: Option<i64>,
 }
 
-/// What one of the player's characters did, but for what it gathered. Without a session only its craft.
+/// What one of the player's characters did, but for what it gathered. While nothing is gathered only its craft.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Progress {
     pub account: String,
@@ -64,7 +67,7 @@ pub struct Skill {
     /// The game's.
     pub id: i32,
     pub name: String,
-    /// In the session.
+    /// In the session, or since the gathering without one began.
     pub xp: i64,
     /// Lately. None: too early to say.
     pub hourly: Option<i64>,

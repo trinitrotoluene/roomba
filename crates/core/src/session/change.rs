@@ -48,7 +48,7 @@ pub async fn run(
     let write_until = clicked + WRITE_WITHIN;
     let sign_in = Some(sign_in);
 
-    let accounts = if change == Change::Start {
+    let accounts = if change.runs_after() {
         let variables = json!({ "session": null });
         let read =
             ask::<types::GatheringData>(client, tokens, sign_in, &documents::GATHERING, variables);
@@ -70,11 +70,15 @@ pub async fn run(
 
     let (document, variables) = match change {
         Change::Start => (&documents::START_GATHERING, json!({ "accounts": accounts })),
+        Change::Keep => (&documents::KEEP_GATHERING, json!({ "accounts": accounts })),
         Change::End => (&documents::STOP_GATHERING, json!({})),
     };
     let write = ask::<types::Done>(client, tokens, sign_in, document, variables);
     let failure = match timeout_at(write_until, write).await {
-        Ok(Ok(types::Done {})) => return Ok(()),
+        Ok(Ok(done)) if change == Change::Keep && done.kept_nothing() => {
+            return Err(FailureReason::NothingKept);
+        }
+        Ok(Ok(_)) => return Ok(()),
         Ok(Err(failure)) => failure,
         Err(_) => Failure::Unreachable,
     };

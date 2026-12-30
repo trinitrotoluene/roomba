@@ -33,8 +33,8 @@ use crate::input::{Answer, Input, Loss, SocketEvent};
 use crate::jobs::Ticket;
 use crate::view::PlanCount;
 use messages::{
-    GatheringSession, MarketUpdate, PlanCounts, ProgressAccount, ProgressCraft, StaminaAccount,
-    TradeExecuted,
+    GatheringSession, LootItem, MarketUpdate, PlanCounts, ProgressAccount, ProgressCraft,
+    SessionItem, StaminaAccount, TradeExecuted,
 };
 
 const OPENS_WITHIN: Duration = Duration::from_secs(15);
@@ -114,6 +114,7 @@ impl Connection {
             "gatheringProgress": true,
             "currentCrafts": true,
             "gatheringSession": true,
+            "gatheringNow": true,
             "passiveCrafts": true,
         });
         send(&mut socket, &first).await?;
@@ -438,20 +439,44 @@ fn progress(account: ProgressAccount) -> Progress {
     }
 }
 
-/// None: none runs.
+/// None: no session runs, and nothing is gathered without one.
 fn session(session: GatheringSession) -> Option<Reading> {
-    let items = session.items.into_iter().map(|item| Gathered {
-        key: key(item.item_id.into(), item.is_cargo),
-        quantity: item.quantity,
-        worth: item.worth,
-    });
+    let gathered = |items: Vec<SessionItem>| {
+        let items = items.into_iter().map(|item| Gathered {
+            key: key(item.item_id.into(), item.is_cargo),
+            quantity: item.quantity,
+            worth: item.worth,
+        });
+        items.collect()
+    };
+    let looted = |loot: Vec<LootItem>| {
+        let loot = loot.into_iter().map(|item| Gathered {
+            key: key(item.item_id.into(), item.is_cargo),
+            quantity: item.quantity,
+            worth: None,
+        });
+        Some(loot.collect())
+    };
+    if session.id.is_some() {
+        return Some(Reading {
+            id: session.id,
+            elapsed_seconds: session.elapsed_seconds,
+            tracked_seconds: session.tracked_seconds,
+            worth: session.worth.unwrap_or_default(),
+            hourly: session.hourly,
+            items: gathered(session.items),
+            loot: looted(session.loot),
+        });
+    }
+    let now = session.now?;
     Some(Reading {
-        id: session.id?,
-        elapsed_seconds: session.elapsed_seconds,
-        tracked_seconds: session.tracked_seconds,
-        worth: session.worth.unwrap_or_default(),
-        hourly: session.hourly,
-        items: items.collect(),
+        id: None,
+        elapsed_seconds: now.elapsed_seconds,
+        tracked_seconds: now.elapsed_seconds,
+        worth: now.worth.unwrap_or_default(),
+        hourly: now.hourly,
+        items: gathered(now.items),
+        loot: looted(now.loot),
     })
 }
 
@@ -567,6 +592,46 @@ mod tests {
         let told = of(vec![need(7, false, 39), need(7, true, 1)]);
         assert_eq!(told, ("7".to_owned(), each));
         assert_eq!(of(Vec::new()), ("7".to_owned(), Vec::new()));
+    }
+
+    #[test]
+    fn what_is_gathered_without_a_session_is_never_taken_for_one() {
+        let item = |quantity| SessionItem {
+            item_id: 7,
+            is_cargo: true,
+            quantity,
+            worth: None,
+        };
+        let now = messages::GatheringNow {
+            elapsed_seconds: 95,
+            worth: Some(12.5),
+            hourly: None,
+            items: vec![item(3)],
+            loot: vec![LootItem {
+                item_id: 8,
+                is_cargo: true,
+                quantity: 2,
+            }],
+        };
+        let mut told = GatheringSession {
+            now: Some(now),
+            ..Default::default()
+        };
+        let reading = session(told.clone()).unwrap();
+        assert_eq!((reading.id, reading.elapsed_seconds), (None, 95));
+        assert_eq!(reading.items[0].key, "cargo:7");
+        let loot = &reading.loot.unwrap()[0];
+        assert_eq!((loot.key.as_str(), loot.quantity), ("cargo:8", 2));
+        told.id = Some("a".to_owned());
+        told.items = vec![item(1)];
+        let reading = session(told).unwrap();
+        assert_eq!(
+            (reading.id.unwrap(), reading.elapsed_seconds),
+            ("a".to_owned(), 0)
+        );
+        assert_eq!(reading.items[0].quantity, 1);
+        assert_eq!(reading.loot, Some(Vec::new()));
+        assert_eq!(session(GatheringSession::default()), None);
     }
 
     /// On a socket of this computer. The engine takes the news of the opening only after the renewal.

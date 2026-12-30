@@ -127,9 +127,9 @@ export function openPlan(): Promise<void> {
   return invoke("open_plan");
 }
 
-/** How it goes is in the view. */
-export function startSession(): Promise<void> {
-  return invoke("start_session");
+/** `keep`: with what is gathered without one. How it goes is in the view. */
+export function startSession(keep: boolean): Promise<void> {
+  return invoke("start_session", { keep });
 }
 
 export function endSession(): Promise<void> {

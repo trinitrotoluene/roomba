@@ -36,6 +36,7 @@
     "GetMyOrders": "e4fe00b77c24cb9c837a0560acefa8fe96f351e60683aba264cdd1c31657327d",
     "GetMyRunningGathering": "14ffc776ed007b762ffc37c790721263b26f0725c9159961aab7afc207547133",
     "GetSearchCatalogue": "4d62bafe84e67ea51d6c0a77f2f95df025834aa82aaa2c8e6894e736e0a684d4",
+    "KeepGathering": "e7956dc71e596fbc17973c1667a09cafc83c8b6d6ec89aa0d8f3fe90c1e177bd",
     "RefreshAccessToken": "5d46a943c91ff655bfca50cac714a5735b5f85bd4dbb6d0ac100c301ee008365",
     "StartGathering": "74d06a3831da2efa6b1e19a695ef1e25578f49a20622e5ba0bb8b46474f76687",
     "StopGathering": "da1f645546e1c5a32d1f17bba2e1c1acf3d91f8185a37f2fdc9bfe5a5a5ffae1",

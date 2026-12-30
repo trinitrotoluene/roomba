@@ -40,12 +40,12 @@ parts: Array<PartChoice> | null,
  */
 notice: Notice | null, session: SessionView, 
 /**
- * What gathering gave in the running session. None while none runs, or none was read yet.
+ * What gathering gave in the running session, or gives while none runs. None: nothing is gathered, or none was read yet.
  */
 gathering: GatheringView | null, 
 /**
- * Those of the player's characters that crafted or gained XP in the running session. While none runs, those that craft,
- * until some minutes after their last step. None if the server doesn't tell.
+ * Those of the player's characters that crafted or gained XP in the running session, or since the gathering without one
+ * began. Else those that craft, until some minutes after their last step. None if the server doesn't tell.
  */
 crafting: Array<CrafterView>, 
 /**

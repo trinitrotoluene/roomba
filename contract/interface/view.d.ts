@@ -14,12 +14,15 @@ export interface OverlayView {
   /** One line in place of the figures. */
   notice: Notice | null;
   session: SessionView;
-  /** What gathering gave in the running session. None while none runs, or none was read yet. */
+  /**
+   * What gathering gave in the running session, or gives while none runs, with `noSession`. None: nothing is gathered, or none was
+   * read yet. An older program or server has none while no session runs.
+   */
   gathering: GatheringView | null;
   /**
-   * Those of the player's characters that crafted or gained XP in the running session. While none runs, those that craft, until
-   * some minutes after their last step: an older program or server has none then. Empty if the server doesn't tell. Missing from an
-   * older program.
+   * Those of the player's characters that crafted or gained XP in the running session, or since the gathering without one began.
+   * Else those that craft, until some minutes after their last step: an older program or server has none then. Empty if the server
+   * doesn't tell. Missing from an older program.
    */
   crafting?: CrafterView[];
   /**
@@ -89,7 +92,9 @@ export type FailureReason =
   | { kind: "outOfDate" }
   | { kind: "unreachable" }
   /** Whether it happened isn't known. */
-  | { kind: "unsure" };
+  | { kind: "unsure" }
+  /** The session did start, but from zero: there was nothing to keep. Never from an older program. */
+  | { kind: "nothingKept" };
 
 export interface NoticeView {
   id: string;
@@ -138,20 +143,27 @@ export type CardKind =
 
 export type CardLink = "orders" | "notifications";
 
-/** The figures of a session of gathering. */
+/** The figures of a session of gathering, or of gathering without one. */
 export interface GatheringView {
+  /**
+   * None runs: it comes and goes by itself, and nothing of it is kept. As a session starts it can still be there for a moment.
+   * Missing from an older program, which has only a session's.
+   */
+  noSession?: boolean;
   /** The clock shows the time since then. */
   clockZeroMs: number;
   /** At its longest: 12 hours. */
   clockStopped: boolean;
   /** None: there are items, and none has a price. */
   worth: number | null;
-  /** None: too early to say, or `worth` is none. */
+  /** None: too early to say, or `worth` is none. Without a session it is the pace of late. */
   hourly: number | null;
   /** What anything an hour is over: the session's time without what wasn't tracked. Under 300 it is too early to say. */
   trackedSeconds: number;
   /** In any order: those gained in the last minute, and the two most gathered of the others. */
   items: GatheredView[];
+  /** In the same way what monsters gave, in none of the figures above. Missing from an older program. */
+  loot?: GatheredView[];
   readAtMs: number;
   /** Its figures are old: it says when they were read. */
   stale: boolean;
@@ -172,7 +184,7 @@ export interface GainView {
   atMs: number;
 }
 
-/** What a character did in the session, but for what it gathered. Without a session only its craft, and never its `skill`. */
+/** What a character did in the session, but for what it gathered. While nothing is gathered only its craft, and never its `skill`. */
 export interface CrafterView {
   id: string;
   name: string;
@@ -188,7 +200,7 @@ export interface SkillView {
   /** The game's. */
   id: number;
   name: string;
-  /** In the session. */
+  /** In the session, or since the gathering without one began. */
   xp: number;
   /** Lately. None: too early to say. */
   hourly: number | null;

@@ -9,7 +9,7 @@ export type SkillView = {
  */
 id: number, name: string, 
 /**
- * In the session.
+ * In the session, or since the gathering without one began.
  */
 xp: number, 
 /**

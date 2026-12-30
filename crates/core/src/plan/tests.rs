@@ -34,20 +34,26 @@ impl World {
     }
 
     fn session(&mut self, logs: i64, now: i64) -> Vec<Enough> {
+        self.gathers(Some("a"), logs, now)
+    }
+
+    fn gathers(&mut self, session: Option<&str>, logs: i64, now: i64) -> Vec<Enough> {
         let logs = Gathered {
             key: "1".to_owned(),
             quantity: logs,
             worth: None,
         };
         let reading = Reading {
-            id: "a".to_owned(),
+            loot: None,
+            id: session.map(str::to_owned),
             elapsed_seconds: 0,
             tracked_seconds: 0,
             worth: 0.0,
             hourly: None,
             items: vec![logs],
         };
-        self.gathering.read(Some(reading), now);
+        let is_any = session.is_some() || reading.items[0].quantity > 0;
+        self.gathering.read(is_any.then_some(reading), false, now);
         self.plan.look(&self.gathering, now)
     }
 
@@ -247,12 +253,14 @@ enum Told {
     Read(i64),
     /// The session has so many logs.
     Gain(i64),
+    /// No session runs, and so many logs were gathered. 0: none are.
+    Without(i64),
     Lost,
 }
 
 #[test]
 fn to_go_and_enough_are_right_after_each_event() {
-    use Told::{Counts, Gain, Grows, Lost, Read};
+    use Told::{Counts, Gain, Grows, Lost, Read, Without};
     const GATHERED: Option<bool> = Some(false);
     const CRAFTED: Option<bool> = Some(true);
     // After so many seconds this is told: so many are to go, and what there is now enough of was crafted, or else gathered.
@@ -268,6 +276,16 @@ fn to_go_and_enough_are_right_after_each_event() {
                 (12, Counts(100.0, 101.0, 101.0, 0.0), 0, None),
                 (24, Gain(66), 0, GATHERED),
                 (30, Gain(69), 0, None),
+            ],
+        ),
+        (
+            "gathered without a session, and told of with the third gather",
+            &[
+                (0, Counts(100.0, 40.0, 40.0, 0.0), 60, None),
+                (0, Without(0), 60, None),
+                (9, Counts(100.0, 101.0, 101.0, 0.0), 0, None),
+                (21, Without(61), 0, GATHERED),
+                (30, Without(70), 0, None),
             ],
         ),
         (
@@ -380,6 +398,7 @@ fn to_go_and_enough_are_right_after_each_event() {
                     world.plan.look(&world.gathering, now)
                 }
                 Gain(logs) => world.session(*logs, now),
+                Without(logs) => world.gathers(None, *logs, now),
                 Lost => {
                     world.plan.connection_lost(now);
                     Vec::new()

@@ -34,7 +34,7 @@ impl State {
             (!self.out_of_date).then(|| self.crafting.view(&self.catalogue, name_of, made_by, now));
         let mut crafting = crafting.unwrap_or_default();
         if gathering.is_none() {
-            // What was gained is a session's, and over with it. What is being crafted isn't.
+            // What was gained is a session's, or of gathering without one, and over with it. What is being crafted isn't.
             crafting.iter_mut().for_each(|it| it.skill = None);
         }
         if !self.settings.craft_xp {

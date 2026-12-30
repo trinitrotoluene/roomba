@@ -55,7 +55,10 @@ pub enum Input {
     /// Whether the log could be written, told when that changes.
     LogWritable(bool),
     /// The player clicked "Start" for a gathering session. How it goes is in the view.
-    StartSession,
+    StartSession {
+        /// With what is gathered without one.
+        keep: bool,
+    },
     EndSession,
     Command(Command),
     /// What the player asks for about a new version. How it goes is in the view.
@@ -207,7 +210,7 @@ pub enum SocketEvent {
     Stamina(Vec<Stamina>),
     /// What is crafted, and the XP of it.
     Progress(Vec<Progress>),
-    /// The running session, or none.
+    /// The running session, or what is gathered without one, or none.
     Session(Option<Reading>),
     /// How the followed plan stands.
     Plan(PlanTold),
@@ -248,7 +251,7 @@ impl Input {
             Self::StartsWithWindows(_) => "starts with Windows",
             Self::SignIn(_) => "sign-in",
             Self::LogWritable(_) => "log",
-            Self::StartSession => "start",
+            Self::StartSession { .. } => "start",
             Self::EndSession => "end",
             Self::Command(_) => "command",
             Self::Update(_) => "update asked",

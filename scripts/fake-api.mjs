@@ -143,17 +143,8 @@ const OPERATIONS = {
     }));
     return { myGathering: { runningId: report?.id ?? null, report, sessions: [], accounts } };
   },
-  StartGathering({ accounts }, player) {
-    const own = [player, ...player.linked].map(({ id }) => id);
-    if (accounts.length === 0 || accounts.some((id) => !own.includes(id))) {
-      log("!!!!!! REFUSED: a start with no account, or with a stranger's");
-      throw new Error("GATHERING_REFUSED");
-    }
-    changeGathering();
-    world.included = accounts;
-    ACTIONS.start();
-    return { startGathering: true };
-  },
+  StartGathering: ({ accounts }, player) => begin(accounts, player, false),
+  KeepGathering: ({ accounts }, player) => begin(accounts, player, true),
   StopGathering() {
     changeGathering();
     ACTIONS.end();
@@ -270,6 +261,7 @@ function connected(socket) {
     progress: false,
     crafts: false,
     session: false,
+    now: false,
     passive: false,
     plan: null,
   };
@@ -307,6 +299,7 @@ function received(state, data) {
       state.progress ||= message.gatheringProgress === true;
       state.crafts ||= message.currentCrafts === true;
       state.session ||= message.gatheringSession === true;
+      state.now ||= message.gatheringNow === true;
       state.passive ||= message.passiveCrafts === true;
       if (message.plan !== undefined) {
         state.plan = message.plan;
@@ -369,14 +362,15 @@ function sendStamina(state, news = {}) {
   state.socket.send(stamina(all.filter(({ id }) => !world.away.has(id))));
 }
 
-/** Without a session what is crafted, for who asks: else it is empty. An older server sends nothing. */
+/** While nothing is gathered what is crafted, for who asks: else it is empty. An older server sends nothing. */
 function sendProgress(state) {
   const player = hears(state);
   if (!player || !state.progress || world.noProgress) return;
   const all = accountsOf(player).map(({ id }, place) => ({ id, place, ...world.progress[id] }));
   const isLate = ({ stepAt }) => Date.now() - stepAt >= 180_000;
-  const told = world.session
-    ? all.filter(({ id, xpAt, craft }) => isInSession(id) && (xpAt || craft))
+  const gathers = world.session || (state.now && world.now);
+  const told = gathers
+    ? all.filter(({ id, xpAt, craft }) => (world.now || isInSession(id)) && (xpAt || craft))
     : all
         .filter(({ craft }) => state.crafts && craft && !isLate(craft))
         .map(({ id, place, craft }) => ({ id, place, craft }));
@@ -389,7 +383,8 @@ setInterval(() => {
 
 // An older server sends none of these three.
 function sendSession(state) {
-  if (hears(state) && state.session && !world.noLive) state.socket.send(session(made.report()));
+  if (!hears(state) || !state.session || world.noLive) return;
+  state.socket.send(session(made.report(), state.now ? made.report(world.now) : null));
 }
 const tellSession = () => sockets.forEach(sendSession);
 
@@ -415,7 +410,7 @@ setInterval(() => {
   if (crafts.work()) sockets.forEach(sendPassive);
 }, 1000);
 setInterval(() => {
-  if (world.session) tellSession();
+  if (world.session || world.now) tellSession();
 }, 30_000);
 
 const SKILLS = { 3: "Carpentry", 8: "Leatherworking", 13: "Cooking", 2: "Forestry", 9: "Hunting" };
@@ -470,7 +465,7 @@ function craft(what) {
       clearInterval(world.crafts[id]);
     }
     its.craft = next;
-    if (!world.noXp && world.session) gainXp(id, Number(skill), 53);
+    if (!world.noXp && (world.session || world.now)) gainXp(id, Number(skill), 53);
     tellProgress();
   };
   step();
@@ -563,15 +558,31 @@ const toggle = (set, id) => () => {
   if (!set.delete(id)) set.add(id);
   tellStamina();
 };
+/** `keep`: with what is gathered without a session. */
+function begin(accounts, player, keep) {
+  const own = [player, ...player.linked].map(({ id }) => id);
+  if (accounts.length === 0 || accounts.some((id) => !own.includes(id))) {
+    log("!!!!!! REFUSED: a start with no account, or with a stranger's");
+    throw new Error("GATHERING_REFUSED");
+  }
+  changeGathering();
+  world.included = accounts;
+  return { startGathering: ACTIONS.start(keep) };
+}
+
+/** Only what is being crafted goes on. */
+function forgetXp() {
+  for (const its of Object.values(world.progress))
+    for (const key of Object.keys(its)) if (key !== "craft") delete its[key];
+}
 const ACTIONS = {
-  start() {
-    made.startSession();
-    // Only what is being crafted goes on.
-    for (const its of Object.values(world.progress))
-      for (const key of Object.keys(its)) if (key !== "craft") delete its[key];
+  start(keep) {
+    const isKept = made.startSession(keep === true);
+    if (!isKept) forgetXp();
     tellStamina();
     tellProgress();
     tellSession();
+    return isKept;
   },
   end() {
     world.session = null;
@@ -624,6 +635,21 @@ const ACTIONS = {
   "no-place"() {
     world.noPlace = !world.noPlace;
     tellStamina();
+  },
+  // Gathers without a session, and stops.
+  "now-gather"() {
+    if (world.session) return;
+    if (!world.now) forgetXp();
+    made.gatherNow();
+    gainXp(own(), 2, 41);
+    tellProgress();
+    tellSession();
+  },
+  "now-stop"() {
+    world.now = null;
+    forgetXp();
+    tellProgress();
+    tellSession();
   },
   gain() {
     made.gain();

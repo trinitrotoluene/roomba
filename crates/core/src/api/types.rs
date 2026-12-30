@@ -121,9 +121,19 @@ pub enum Start {
     With(Vec<String>),
 }
 
-/// It is always "true", so there is nothing to read.
+/// A start or an end of the session that was done.
 #[derive(Deserialize)]
-pub struct Done {}
+#[serde(rename_all = "camelCase")]
+pub struct Done {
+    /// False: it was to keep what was gathered, there was nothing, and it runs from zero. Else true; an end has none.
+    start_gathering: Option<bool>,
+}
+
+impl Done {
+    pub fn kept_nothing(&self) -> bool {
+        self.start_gathering == Some(false)
+    }
+}
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -168,11 +178,12 @@ impl GatheringData {
     pub fn reading(self) -> Result<Option<Reading>, Failure> {
         let page = self.my_gathering.ok_or(Failure::Unreachable)?;
         Ok(page.report.map(|report| Reading {
-            id: report.id,
+            id: Some(report.id),
             elapsed_seconds: report.elapsed_seconds,
             tracked_seconds: report.tracked_seconds,
             worth: report.worth.unwrap_or(0.0),
             hourly: report.hourly,
+            loot: None,
             items: report
                 .items
                 .into_iter()

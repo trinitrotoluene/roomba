@@ -192,9 +192,9 @@ pub fn report_problem(window: WebviewWindow, text: &str) {
 
 /// How it goes is in the overlay's view.
 #[tauri::command]
-pub fn start_session(window: WebviewWindow, app: AppHandle) {
+pub fn start_session(keep: bool, window: WebviewWindow, app: AppHandle) {
     if app.state::<Arc<GameWatch>>().is_usable() {
-        app_windows::tell(&app, Input::StartSession);
+        app_windows::tell(&app, Input::StartSession { keep });
     } else {
         logging::refused(window.label(), "a start nobody can have clicked", "");
     }

@@ -15,14 +15,17 @@ const FAILURE_LASTS: i64 = 60_000;
 /// What the player can do to the session.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Change {
+    /// From zero.
     Start,
+    /// With what was gathered without one.
+    Keep,
     End,
 }
 
 impl Change {
     /// Whether a session runs once it is done.
     fn runs_after(self) -> bool {
-        self == Self::Start
+        self != Self::End
     }
 }
 
@@ -53,7 +56,7 @@ impl Control {
     /// Whether the player's click is to be acted on.
     pub fn may(&self, change: Change, now: i64) -> bool {
         let second_click =
-            change == Change::Start && self.ended_at.is_some_and(|at| now < at + NO_START_FOR);
+            change.runs_after() && self.ended_at.is_some_and(|at| now < at + NO_START_FOR);
         !self.is_busy() && self.runs == Some(!change.runs_after()) && !second_click
     }
 
@@ -62,7 +65,7 @@ impl Control {
         self.failure = None;
     }
 
-    /// Takes the answer with this ticket. Returns what it was that succeeded.
+    /// Takes the answer with this ticket. Returns what it was that succeeded: a start does that even if it kept nothing.
     pub fn finish(
         &mut self,
         ticket: Ticket,
@@ -76,12 +79,16 @@ impl Control {
                 Some(change)
             }
             Err(reason) => {
+                let has_started = reason == FailureReason::NothingKept;
+                if has_started {
+                    self.learned(true, now);
+                }
                 self.failure = Some(SessionFailure {
                     ending: change == Change::End,
                     at_ms: now,
                     reason,
                 });
-                None
+                has_started.then_some(change)
             }
         }
     }
@@ -92,8 +99,14 @@ impl Control {
             self.ended_at = Some(now);
         }
         self.runs = Some(runs);
-        // It worked after all.
-        self.failure.take_if(|failure| failure.ending != runs);
+        // It worked after all. That nothing was kept is true as long as that session runs.
+        self.failure.take_if(|failure| {
+            if failure.reason == FailureReason::NothingKept {
+                !runs
+            } else {
+                failure.ending != runs
+            }
+        });
     }
 
     pub fn tick(&mut self, now: i64) {
@@ -116,7 +129,7 @@ impl Control {
     pub fn view(&self) -> SessionView {
         SessionView {
             state: match (self.under_way, self.runs) {
-                (Some((_, Change::Start)), _) => SessionState::Starting,
+                (Some((_, Change::Start | Change::Keep)), _) => SessionState::Starting,
                 (Some((_, Change::End)), _) => SessionState::Ending,
                 (None, None) => SessionState::Unknown,
                 (None, Some(true)) => SessionState::Running,

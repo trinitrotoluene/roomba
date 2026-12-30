@@ -46,6 +46,15 @@ impl Crafting {
         }
     }
 
+    /// The XP gained before then. What is being crafted goes on.
+    pub fn forget_xp_before(&mut self, then: i64) {
+        for row in &mut self.rows {
+            if row.xp_at.is_some_and(|at| at < then) {
+                row.progress.skill = None;
+            }
+        }
+    }
+
     pub fn connection_lost(&mut self, now: i64) {
         self.cut_off_at.get_or_insert(now);
     }

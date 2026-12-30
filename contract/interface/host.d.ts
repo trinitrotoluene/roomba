@@ -17,6 +17,11 @@ export interface Host {
   watch(onView: (view: OverlayView) => void): () => void;
   /** Ask only. How it goes is in the view. */
   startSession(): void;
+  /**
+   * Starts one with what `gathering` has without a session. Its first reading then has the same `clockZeroMs`. Missing from an
+   * older program: a session begins from zero.
+   */
+  keepGathering?(): void;
   endSession(): void;
   /** `atMs` as the page saw it: a notice that grew since stays. */
   dismiss(seen: { id: string; atMs: number }[]): void;

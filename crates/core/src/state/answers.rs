@@ -1,6 +1,6 @@
 //! What the jobs found, and what the socket tells.
 
-use super::{SignInState, State};
+use super::{SignInState, Started, State};
 use crate::catalogue::CatalogueRead;
 use crate::cut;
 use crate::data::{OwnOrders, Reading, SiteAlert, Trade};
@@ -15,6 +15,11 @@ const HOUR: i64 = 60 * 60 * 1000;
 const CATALOGUE_EVERY: i64 = 24 * HOUR;
 /// An order that ended tells of itself more than once.
 const ORDERS_AFTER_CLOSED: i64 = 5_000;
+
+/// Whether it is of a running session.
+fn runs(reading: Option<&Reading>) -> bool {
+    reading.is_some_and(|reading| reading.id.is_some())
+}
 
 impl State {
     pub(super) fn answer(&mut self, ticket: Ticket, answer: Answer, now: i64) {
@@ -177,8 +182,17 @@ impl State {
         if !self.session.is_changing(ticket) {
             return;
         }
-        if self.session.finish(ticket, result, now) == Some(Change::End) {
-            self.gathering.read(None, now);
+        let is_kept = result.is_ok();
+        match self.session.finish(ticket, result, now) {
+            Some(Change::End) => {
+                self.gathering.read(None, false, now);
+                self.started = None;
+            }
+            Some(change) => {
+                let is_kept = change == Change::Keep && is_kept;
+                self.started = Some(Started { at: now, is_kept });
+            }
+            None => {}
         }
         self.polls.gathering.restart(now);
         self.urgent = true;
@@ -219,7 +233,7 @@ impl State {
         let succeeded = self.reached(&answer, now);
         // A failure isn't "none": the last figures stay.
         if let Ok(reading) = answer {
-            self.session_is(reading, now);
+            self.session_is(reading, now, false);
         } else {
             self.gathering.missed();
         }
@@ -231,12 +245,14 @@ impl State {
 
     /// The server told of it unasked. During a start or an end it may be from before, and it is asked for after that.
     fn told_session(&mut self, reading: Option<Reading>, now: i64) {
-        self.is_told_session = true;
-        if self.session.is_busy() {
+        let is_first = !std::mem::replace(&mut self.is_told_session, true);
+        let runs = runs(reading.as_ref());
+        // Nor does one count that crossed the answer to a start or an end: the first reading after it is on its way.
+        if self.session.is_busy() || (self.awaits_reading && runs != self.session.runs()) {
             return;
         }
         self.awaits_reading = false;
-        self.session_is(reading, now);
+        self.session_is(reading, now, is_first);
         // An answer still on its way is older.
         let every = self.session_every(now);
         self.polls.gathering.restart(now + every);
@@ -254,15 +270,26 @@ impl State {
         }
     }
 
-    fn session_is(&mut self, reading: Option<Reading>, now: i64) {
+    /// `is_xp_new`: on a new connection the XP is all new, or on its way. Whether that comes before the session isn't certain.
+    fn session_is(&mut self, reading: Option<Reading>, now: i64, is_xp_new: bool) {
         let before = self.gathering.session().map(str::to_owned);
-        self.session.learned(reading.is_some(), now);
-        self.gathering.read(reading, now);
+        let had_begun = self.gathering.began_at();
+        self.session.learned(runs(reading.as_ref()), now);
+        let is_kept = self.started.as_ref().is_some_and(|it| it.is_kept);
+        self.gathering.read(reading, is_kept, now);
         self.look_at_plan(now);
         let session = self.gathering.session();
         if session != before.as_deref() {
             self.urgent = true;
             self.stamina.session_changed();
+            // XP is of one session and what it kept, or of the gathering before it. After a start it can come sooner than the session does.
+            let started_at = self.started.take().map_or(i64::MAX, |it| it.at);
+            if let Some(began_at) = self.gathering.began_at()
+                && had_begun.is_some_and(|at| at != began_at)
+                && !is_xp_new
+            {
+                self.crafting.forget_xp_before(began_at.min(started_at));
+            }
             tracing::info!(
                 session = session.map(cut),
                 ended = before.as_deref().map(cut),
@@ -309,6 +336,7 @@ impl State {
         if let SocketEvent::Lost(loss) = event {
             self.freshness.failed();
             self.notices.connection_lost();
+            self.gathering.connection_lost();
             self.stamina.connection_lost(now);
             self.crafting.connection_lost(now);
             self.passive.connection_lost(now);
@@ -325,6 +353,7 @@ impl State {
         match event {
             SocketEvent::Lost(_) => {}
             SocketEvent::Open => {
+                self.gathering.connection_opened();
                 self.polls.retry_failed(now);
                 self.plan.retry_failed(now);
             }

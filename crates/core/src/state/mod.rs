@@ -93,6 +93,13 @@ enum SignInState {
     },
 }
 
+/// A session that the player started here.
+struct Started {
+    at: i64,
+    /// It has what was gathered without one.
+    is_kept: bool,
+}
+
 pub struct State {
     build: BuildInfo,
     settings: Settings,
@@ -153,6 +160,8 @@ pub struct State {
     urgent: bool,
     /// The next reading is the first since a start or an end.
     awaits_reading: bool,
+    /// When a start succeeded, until the session's first reading.
+    started: Option<Started>,
     gathering: Gathering,
     /// The server tells of the session on this connection. An older one never does, and is asked as before.
     is_told_session: bool,
@@ -259,6 +268,7 @@ impl State {
             session: Control::default(),
             urgent: false,
             awaits_reading: false,
+            started: None,
             gathering: Gathering::default(),
             is_told_session: false,
             crafting: Crafting::default(),
@@ -330,7 +340,10 @@ impl State {
             Input::StartsWithWindows(starts) => self.starts_with_windows = starts,
             Input::SignIn(event) => self.sign_in_event(event),
             Input::LogWritable(writable) => self.log_writable = writable,
-            Input::StartSession => self.change_session(Change::Start, now),
+            Input::StartSession { keep } => {
+                let change = if keep { Change::Keep } else { Change::Start };
+                self.change_session(change, now);
+            }
             Input::EndSession => self.change_session(Change::End, now),
             Input::Command(command) => self.command(command, now),
             Input::Update(wish) => self.update_asked(wish, now),
@@ -774,6 +787,7 @@ impl State {
         self.close_socket();
         self.session = Control::default();
         self.awaits_reading = false;
+        self.started = None;
         self.gathering = Gathering::default();
         self.crafting = Crafting::default();
         self.passive = Passive::default();
@@ -811,6 +825,7 @@ impl State {
         }
         self.freshness.failed();
         self.notices.connection_lost();
+        self.gathering.connection_lost();
         self.stamina.connection_lost(now);
         self.crafting.connection_lost(now);
         self.passive.connection_lost(now);

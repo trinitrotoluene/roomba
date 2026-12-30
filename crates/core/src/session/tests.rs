@@ -65,6 +65,26 @@ async fn a_failed_write_is_never_repeated_but_checked() {
     }
 }
 
+#[tokio::test]
+async fn only_a_start_that_was_to_keep_something_says_that_it_kept_nothing() {
+    let rows = [
+        (Change::Keep, false, Err(FailureReason::NothingKept)),
+        (Change::Keep, true, Ok(())),
+        (Change::Start, true, Ok(())),
+    ];
+    for (change, answer, expected) in rows {
+        let page = json!({ "data": { "myGathering": {
+            "runningId": null,
+            "report": null,
+            "accounts": [{ "entityId": "1", "name": "Wrenna", "included": true }]
+        } } });
+        let done = json!({ "data": { "startGathering": answer } });
+        let (api, tokens) = signed_in([Respond::With(page), Respond::With(done)]).await;
+        let result = run(&api.client(), &tokens, SIGN_IN, change).await;
+        assert_eq!(result, expected);
+    }
+}
+
 /// It would start a session for whoever signed in meanwhile.
 #[tokio::test]
 async fn a_start_from_before_a_sign_out_is_not_sent_as_another() {

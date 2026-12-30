@@ -133,16 +133,26 @@ const double = (number, value) => {
 const each = (number, list, write) =>
   Buffer.concat(list.map((it) => bytes(number, Buffer.concat(write(it)))));
 
-/** `report` as `GetMyGathering` has it. Null: none runs. */
-export const session = (report) => {
-  if (!report) return update(11, 12, Buffer.alloc(0));
-  const { id, elapsedSeconds, trackedSeconds, worth, hourly, items } = report;
-  const its = each(6, items, (it) => [
+const itemsOf = (number, items) =>
+  each(number, items, (it) => [
     int(1, it.itemId),
     int(2, it.isCargo ? 1 : 0),
     int(3, it.quantity),
     double(4, it.worth),
   ]);
+
+/** `report` as `GetMyGathering` has it. Null: none runs, and `now` is what is gathered without one, if anything. */
+export const session = (report, now) => {
+  if (!report) {
+    const its = now && [int(1, now.elapsedSeconds), double(2, now.worth), double(3, now.hourly)];
+    return update(
+      11,
+      12,
+      its ? bytes(7, Buffer.concat([...its, itemsOf(4, now.items)])) : Buffer.alloc(0),
+    );
+  }
+  const { id, elapsedSeconds, trackedSeconds, worth, hourly, items } = report;
+  const its = itemsOf(6, items);
   const clock = [int(2, elapsedSeconds), int(3, trackedSeconds)];
   return update(
     11,

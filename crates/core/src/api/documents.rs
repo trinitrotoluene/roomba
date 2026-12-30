@@ -22,6 +22,7 @@ documents! {
     RUNNING_GATHERING = "GetMyRunningGathering";
     GATHERING = "GetMyGathering";
     START_GATHERING = "StartGathering";
+    KEEP_GATHERING = "KeepGathering";
     STOP_GATHERING = "StopGathering";
     ORDERS = "GetMyOrders";
     BUY_ORDERS = "GetMyBuyOrders";

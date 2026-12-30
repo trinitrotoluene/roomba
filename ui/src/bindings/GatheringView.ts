@@ -2,9 +2,13 @@
 import type { GatheredView } from "./GatheredView";
 
 /**
- * The figures of a session of gathering.
+ * The figures of a session of gathering, or of gathering without one.
  */
 export type GatheringView = { 
+/**
+ * None runs: it comes and goes by itself, and nothing of it is kept.
+ */
+noSession: boolean, 
 /**
  * The clock shows the time since then.
  */
@@ -28,7 +32,11 @@ trackedSeconds: number,
 /**
  * Those gained in the last minute, and the two most gathered of the others.
  */
-items: Array<GatheredView>, readAtMs: number, 
+items: Array<GatheredView>, 
+/**
+ * In the same way what monsters gave, in none of the figures above.
+ */
+loot: Array<GatheredView>, readAtMs: number, 
 /**
  * Its figures are old: it says when they were read.
  */
