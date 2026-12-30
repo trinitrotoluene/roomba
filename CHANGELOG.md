@@ -3,7 +3,7 @@
 <!-- The program shows the part about its own version in Settings, under About, as plain text: a heading that is the version alone, and
 one line for each thing. -->
 
-## Next
+## 0.9.3
 
 - What your characters craft now shows without a gathering session too, until 3 minutes after the last step. With a pinned plan, the plan
   goes on from it
