@@ -22,6 +22,7 @@ import {
   trade,
 } from "./fake-api/protobuf.mjs";
 import { answer } from "./fake-api/reads.mjs";
+import * as saved from "./fake-api/saved.mjs";
 import * as made from "./fake-api/world.mjs";
 import { root } from "./lib.mjs";
 
@@ -34,6 +35,13 @@ const documents = new Map();
 for (const file of await readdir(join(root, "contract/documents"))) {
   const text = await readFile(join(root, "contract/documents", file), "utf8");
   documents.set(file.replace(".graphql", ""), text);
+}
+
+/** What the program reads as itself too. */
+const reads = new Map();
+for (const file of await readdir(join(root, "contract/reads"))) {
+  const text = await readFile(join(root, "contract/reads", file), "utf8");
+  reads.set(file.replace(".graphql", ""), text);
 }
 
 const time = () => new Date().toISOString().slice(11, 23);
@@ -151,6 +159,9 @@ const OPERATIONS = {
     ACTIONS.end();
     return { stopGathering: true };
   },
+  CreateSavedCraftPlan: ({ input }) => saved.create(input, world.fullOfPlans),
+  UpdateSavedCraftPlan: ({ slug, input, baseRevision }) => saved.update(slug, input, baseRevision),
+  DeleteSavedCraftPlan: ({ slug }) => saved.remove(slug),
   GetMyOrders: () => ({
     myOrders: made.sellOrders().map((itemId) => ({ listing: { itemId, isCargoItem: false } })),
   }),
@@ -186,7 +197,9 @@ async function read(request, { query, variables, ...others }) {
       return { status: 200, body: { data: crafts.costing() } };
     }
     const isLive = ["GetMyGathering", "GetMyLinkedAccounts"].includes(name);
-    const data = isLive ? OPERATIONS[name](variables, player) : await answer(name, variables);
+    const data = isLive
+      ? OPERATIONS[name](variables, player)
+      : (saved.READS[name]?.(variables) ?? (await answer(name, variables)));
     return { status: 200, body: { data } };
   } catch (error) {
     return refuse(`no answer to ${name} in scripts/fake-api/reads: ${error.message}`);
@@ -203,6 +216,9 @@ async function graphql(request, body) {
   const asked = JSON.parse(body);
   if (asked.operationName === undefined) return read(request, asked);
   const { operationName, query, variables } = asked;
+  if (reads.has(operationName) && reads.get(operationName) === query) {
+    return read(request, { query, variables });
+  }
   const token = request.headers.authorization?.replace("Bearer ", "");
   if (documents.get(operationName) !== query) {
     return refuse(`${operationName} isn't the site's document, byte for byte`);
@@ -220,7 +236,7 @@ async function graphql(request, body) {
     return { status: 200, body: failure("AUTH_NOT_AUTHENTICATED") };
   }
   log(operationName, token ? short(token) : "", player ? player.name : "");
-  const writes = ["StartGathering", "StopGathering"].includes(operationName);
+  const writes = /^(Start|Stop)Gathering$|SavedCraftPlan$/.test(operationName);
   if (writes && world.slow) await new Promise((done) => setTimeout(done, 6000));
   try {
     const data = await OPERATIONS[operationName](variables, player);
@@ -252,6 +268,7 @@ function connected(socket) {
     filtered: false,
     stamina: false,
     progress: false,
+    crafts: false,
     session: false,
     passive: false,
     plan: null,
@@ -288,6 +305,7 @@ function received(state, data) {
       state.filtered ||= items.length > 0 || (message.indexSlugs ?? []).length > 0;
       state.stamina ||= message.gatheringStamina === true;
       state.progress ||= message.gatheringProgress === true;
+      state.crafts ||= message.currentCrafts === true;
       state.session ||= message.gatheringSession === true;
       state.passive ||= message.passiveCrafts === true;
       if (message.plan !== undefined) {
@@ -351,15 +369,23 @@ function sendStamina(state, news = {}) {
   state.socket.send(stamina(all.filter(({ id }) => !world.away.has(id))));
 }
 
-/** Empty without a session. An older server sends nothing. */
+/** Without a session what is crafted, for who asks: else it is empty. An older server sends nothing. */
 function sendProgress(state) {
   const player = hears(state);
   if (!player || !state.progress || world.noProgress) return;
   const all = accountsOf(player).map(({ id }, place) => ({ id, place, ...world.progress[id] }));
-  const told = all.filter(({ id, xpAt, craft }) => isInSession(id) && (xpAt || craft));
+  const isLate = ({ stepAt }) => Date.now() - stepAt >= 180_000;
+  const told = world.session
+    ? all.filter(({ id, xpAt, craft }) => isInSession(id) && (xpAt || craft))
+    : all
+        .filter(({ craft }) => state.crafts && craft && !isLate(craft))
+        .map(({ id, place, craft }) => ({ id, place, craft }));
   state.socket.send(progress(told));
 }
 const tellProgress = () => sockets.forEach(sendProgress);
+setInterval(() => {
+  if (!world.session) tellProgress();
+}, 10_000);
 
 // An older server sends none of these three.
 function sendSession(state) {
@@ -422,7 +448,7 @@ function craft(what) {
     outputs: (also ? [itemId, also] : []).map((id) => ({ itemId: Number(id), quantity })),
   };
   const step = () => {
-    if (world.isPaused || !world.session) return;
+    if (world.isPaused) return;
     next.done = Math.min(total, next.done + (Math.random() < 0.2 ? 20 : 10));
     next.stepAt = Date.now();
     next.secondsLeft = Math.round(((total - next.done) / 11.5) * 1.6);
@@ -444,7 +470,7 @@ function craft(what) {
       clearInterval(world.crafts[id]);
     }
     its.craft = next;
-    if (!world.noXp) gainXp(id, Number(skill), 53);
+    if (!world.noXp && world.session) gainXp(id, Number(skill), 53);
     tellProgress();
   };
   step();
@@ -540,7 +566,9 @@ const toggle = (set, id) => () => {
 const ACTIONS = {
   start() {
     made.startSession();
-    world.progress = {};
+    // Only what is being crafted goes on.
+    for (const its of Object.values(world.progress))
+      for (const key of Object.keys(its)) if (key !== "craft") delete its[key];
     tellStamina();
     tellProgress();
     tellSession();
@@ -654,6 +682,7 @@ const ACTIONS = {
   // The next start or end.
   "refuse-start": () => (world.refuseStart = true),
   "drop-answer": () => (world.dropAnswer = true),
+  "full-of-plans": () => (world.fullOfPlans = !world.fullOfPlans),
   // Every start and end takes 6 seconds.
   slow: () => (world.slow = !world.slow),
   loading: () => (world.loading = !world.loading),
@@ -678,7 +707,7 @@ const server = createServer(async (request, response) => {
   if (pathname.startsWith("/do/")) {
     const name = pathname.slice(4);
     if (/^craft-(own|other)-\d+-\d+-\d+-\d+/.test(name)) {
-      if (world.session) craft(name.slice(6));
+      craft(name.slice(6));
       json({ status: 200, body: "ok" });
       return;
     }

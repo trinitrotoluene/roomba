@@ -27,4 +27,7 @@ documents! {
     BUY_ORDERS = "GetMyBuyOrders";
     ALERT_EVENTS = "GetMyAlertEvents";
     CATALOGUE = "GetSearchCatalogue";
+    CREATE_PLAN = "CreateSavedCraftPlan";
+    UPDATE_PLAN = "UpdateSavedCraftPlan";
+    DELETE_PLAN = "DeleteSavedCraftPlan";
 }

@@ -112,6 +112,7 @@ impl Connection {
             "items": parts.next().unwrap_or_default(),
             "gatheringStamina": true,
             "gatheringProgress": true,
+            "currentCrafts": true,
             "gatheringSession": true,
             "passiveCrafts": true,
         });

@@ -167,6 +167,8 @@ pub struct LookupView {
     pub look: Look,
     /// The slug of the plan whose card it opened with.
     pub plan: Option<String>,
+    /// The slugs of the player's craft plans that were made here, the last one first. Only these can be changed or deleted.
+    pub made: Vec<String>,
     /// Of the characters in the game, while it is open.
     pub stamina: Vec<overlay::StaminaView>,
     /// None while it is closed.

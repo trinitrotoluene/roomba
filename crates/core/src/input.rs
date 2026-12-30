@@ -12,7 +12,8 @@ use crate::data::{
 };
 use crate::game::GameState;
 use crate::jobs::{Failure, Ticket};
-use crate::plan::PlanRead;
+use crate::plan::change::{Done, NotChanged};
+use crate::plan::{PlanRead, Wish};
 use crate::reads::ReadFailure;
 use crate::updates::UpdateNews;
 use crate::view::{
@@ -40,6 +41,8 @@ pub enum Input {
     Lookup(bool),
     /// It opened with the card of the pinned plan.
     LookupAtPlan,
+    /// It read a craft plan, and there is none any more.
+    PlanGone(String),
     /// The player hid the overlay, or shows it again.
     Hidden(bool),
     /// The overlay's page crashed, or is back.
@@ -101,6 +104,11 @@ pub enum Command {
         tiers: Vec<u8>,
         reply: Reply,
     },
+    /// Make a craft plan, or change or delete one that was made here. The answer is its slug.
+    ChangePlan {
+        wish: Wish,
+        reply: PlanReply,
+    },
     /// Another key, that the shell knows to be one and to be free.
     SaveKey {
         name: HotkeyName,
@@ -118,6 +126,7 @@ pub struct HotkeyStates {
 }
 
 pub type Reply = oneshot::Sender<Result<(), UiError>>;
+pub type PlanReply = oneshot::Sender<Result<String, UiError>>;
 pub type ItemsReply = oneshot::Sender<Result<Vec<CatalogueItem>, ReadFailure>>;
 
 /// What happened in the sign-in window.
@@ -162,6 +171,8 @@ pub enum Answer {
     /// None: there is no such plan, or no longer for this player.
     Plan(Result<Option<PlanRead>, ReadFailure>),
     PlanScratch(Result<Value, ReadFailure>),
+    /// What came of a change to a craft plan of the player's.
+    PlanChanged(Result<Done, NotChanged>),
     /// What the disk had.
     StoredCatalogue(Option<CatalogueRead>),
     Catalogue(Result<CatalogueRead, Failure>),
@@ -194,7 +205,7 @@ pub enum SocketEvent {
     Heard,
     Lost(Loss),
     Stamina(Vec<Stamina>),
-    /// What is crafted in the running session, and the XP of it.
+    /// What is crafted, and the XP of it.
     Progress(Vec<Progress>),
     /// The running session, or none.
     Session(Option<Reading>),
@@ -229,6 +240,7 @@ impl Input {
             Self::Sounds(_) => "sounds",
             Self::Screens(_) => "screens",
             Self::Lookup(_) | Self::LookupAtPlan => "lookup",
+            Self::PlanGone(_) => "plan gone",
             Self::Hidden(_) => "hidden",
             Self::PageAway(_) => "page away",
             Self::Hotkeys(_) => "hotkeys",
@@ -248,6 +260,7 @@ impl Input {
                 Answer::Running(_) => "running",
                 Answer::Orders(_) => "orders",
                 Answer::Plan(_) | Answer::PlanScratch(_) => "plan",
+                Answer::PlanChanged(_) => "plan changed",
                 Answer::StoredCatalogue(_) => "stored catalogue",
                 Answer::Reading(_) => "reading",
                 Answer::SiteAlerts(_) => "site alerts",

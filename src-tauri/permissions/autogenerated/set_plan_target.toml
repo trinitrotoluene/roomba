@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-plan-target"
+description = "Enables the set_plan_target command without any pre-configured scope."
+commands.allow = ["set_plan_target"]
+
+[[permission]]
+identifier = "deny-set-plan-target"
+description = "Denies the set_plan_target command without any pre-configured scope."
+commands.deny = ["set_plan_target"]

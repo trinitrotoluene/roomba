@@ -29,6 +29,25 @@ pub enum With {
 
 /// What the site costs for a saved plan, as its own page asks for it. None: that isn't a plan.
 pub fn variables(saved: &Value, has: With) -> Option<Value> {
+    let inventories = if has == With::Nothing {
+        json!([])
+    } else if saved["countHeld"] == true {
+        json!([{ "kind": "PLAN", "plan": saved.get("slug")? }])
+    } else if is_own(saved) {
+        // What is missing can only be told with what is there.
+        json!([{ "kind": "MINE" }])
+    } else {
+        json!([])
+    };
+    let mut asked = document(saved)?;
+    asked
+        .as_object_mut()?
+        .insert("inventories".to_owned(), inventories);
+    Some(json!({ "plan": asked, "compare": [] }))
+}
+
+/// All that was saved of what it makes and how, as the site takes it back. None: that isn't a plan.
+pub(super) fn document(saved: &Value) -> Option<Value> {
     let plan = saved.get("plan")?;
     let of = |from: &Value, name: &str| from.get(name).filter(|it| !it.is_null()).cloned();
     let with = |from: &Value, names: &[&str]| -> Value {
@@ -48,26 +67,15 @@ pub fn variables(saved: &Value, has: With) -> Option<Value> {
     });
     let choices = plan.get("choices")?.as_array()?.iter();
     let choices = choices.map(|choice| with(choice, &["item", "source", "recipe"]));
-    let inventories = if has == With::Nothing {
-        json!([])
-    } else if saved["countHeld"] == true {
-        json!([{ "kind": "PLAN", "plan": saved.get("slug")? }])
-    } else if is_own(saved) {
-        // What is missing can only be told with what is there.
-        json!([{ "kind": "MINE" }])
-    } else {
-        json!([])
-    };
     let mut asked = with(plan, &["region", "hourValue"]);
     let fields = asked.as_object_mut()?;
     fields.insert("version".to_owned(), json!(1));
     fields.insert("targets".to_owned(), targets.collect());
     fields.insert("choices".to_owned(), choices.collect());
-    fields.insert("inventories".to_owned(), inventories);
     if let Some(sourcing) = of(plan, "sourcing").filter(|it| it != "AUTO") {
         fields.insert("sourcing".to_owned(), sourcing);
     }
-    Some(json!({ "plan": asked, "compare": [] }))
+    Some(asked)
 }
 
 fn is_own(saved: &Value) -> bool {

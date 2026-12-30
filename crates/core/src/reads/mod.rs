@@ -28,7 +28,7 @@ macro_rules! reads {
 /// All that a screen can have asked, by name. Screens come from the site while the program runs (`screens/`), so what they
 /// may read is part of the program.
 const READS: &[(&str, &str)] = reads! {
-    "CraftPlan" "GetClaim" "GetItemMarketSummaries" "GetItemRegionalPricing" "GetMyBuyOrders" "GetMyClosedListings"
+    "CraftPlan" "CraftRecipes" "GetClaim" "GetItemMarketSummaries" "GetItemRegionalPricing" "GetMyBuyOrders" "GetMyClosedListings"
     "GetMyCrafts" "GetMyGathering" "GetMyItemHoldings" "GetMyLinkedAccounts" "GetMyOrders" "GetMyOrdersAtMarkets"
     "GetPlayer" "GetPlayerNetWorth" "GetPlayerSkills" "MySavedCraftPlans" "SavedCraftPlan" "SearchClaims"
     "SearchPlayers" "SearchStores" "SharedCraftPlans"
@@ -200,6 +200,17 @@ impl May {
             Self::NoGame => Err(ReadFailure::Unreachable),
         }
     }
+}
+
+/// The slug of the craft plan that is read, if one is.
+pub(crate) fn saved_slug(name: &str, variables: &Value) -> Option<String> {
+    let slug = variables.get("slug").filter(|_| name == SAVED)?;
+    slug.as_str().map(str::to_owned)
+}
+
+/// Whether the answer to that is that there is none.
+pub(crate) fn is_no_plan(answer: &Value) -> bool {
+    answer.get("savedCraftPlan").is_some_and(Value::is_null)
 }
 
 /// None is null.

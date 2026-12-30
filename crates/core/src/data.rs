@@ -48,7 +48,7 @@ pub struct Stamina {
     pub starving_at_ms: Option<i64>,
 }
 
-/// What one of the player's characters did in the running session, but for what it gathered.
+/// What one of the player's characters did, but for what it gathered. Without a session only its craft.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Progress {
     pub account: String,

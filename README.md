@@ -40,7 +40,7 @@ If you do not sign out first, your sign-in stays in Windows Credential Manager.
   your alerts on the site.
 - **Gathering sessions**: the time, the worth, the items and your XP. You can start and end a session in the overlay.
 - **Your characters**: their stamina, their passive crafts, and what they planted or placed.
-- **A pinned craft plan**: what you must still gather and make.
+- **A pinned craft plan**: what you must still gather and make. You can make a small plan in the search window.
 - **Search**: items, stores, players, claims, your craft plans, your crafts and your orders.
 
 Your mouse clicks go through the overlay to the game. Press **F7** to open the search window. Press **F8** to use the mouse
@@ -58,8 +58,9 @@ game is in front.
 - **Your PC**: it keeps its settings, copies of the item list and of the screens, and the files of WebView2. Your sign-in is
   in Windows Credential Manager. It writes a log only if you turn that on, and it sends the log to nobody.
 - **The network**: it connects to RumTerm, to the login page, and to GitHub for new versions. RumTerm gets the text that you
-  type in the search window. The program has no telemetry of its own. Microsoft's WebView2 can send diagnostic data to Microsoft.
-- **Your RumTerm account**: it reads your data. It can start or end a gathering session only while you use the overlay with F8.
+  type in the search window, and the items and amounts of the craft plans that you make there. The program has no telemetry of its own. Microsoft's WebView2 can send diagnostic data to Microsoft.
+- **Your RumTerm account**: it reads your data. It can start or end a gathering session only while you use the overlay with F8. It
+  can make craft plans, and change or delete the craft plans that it made.
 - **Updates**: the program installs an update only after your click, and only if the maintainer signed it.
 
 **The screens from the site** are web pages with few rights. They cannot open your files, start programs or get your sign-in

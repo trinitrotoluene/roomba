@@ -13,6 +13,9 @@
     "allow-read",
     "allow-get-plan",
     "allow-pin-plan",
-    "allow-set-plan-filter"
+    "allow-set-plan-filter",
+    "allow-make-plan",
+    "allow-set-plan-target",
+    "allow-delete-plan"
   ]
 }

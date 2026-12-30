@@ -8,6 +8,7 @@ use crate::data::{
 use crate::game::GameMode;
 use crate::input::{Answer, Auth, Loss, Seen, SocketEvent};
 use crate::jobs::Failure;
+use crate::view::overlay::CrafterView;
 use crate::view::{
     CardKind, FailureReason, HotkeysView, Movement, OptionsView, PlanState, Rarity, SessionState,
     SessionView, SoundOptions,
@@ -144,7 +145,7 @@ fn progress(craft: i64, number: i64) -> Answer {
 }
 
 #[test]
-fn what_is_crafted_shows_with_a_session_alone_and_never_to_another_account() {
+fn what_is_crafted_shows_without_a_session_too_but_no_xp_gained_and_never_to_another_account() {
     let mut state = online();
     let reading = |id: &str| {
         Answer::Reading(Ok(Some(Reading {
@@ -156,16 +157,27 @@ fn what_is_crafted_shows_with_a_session_alone_and_never_to_another_account() {
             items: Vec::new(),
         })))
     };
-    let names = |state: &State, now| {
+    // Of each its craft, and whether it has XP gained.
+    let crafts = |state: &State, now| {
         let crafting = state.overlay(now).crafting.into_iter();
-        crafting.map(|it| it.name).collect::<Vec<_>>()
+        let craft = |it: CrafterView| (it.craft.map(|craft| craft.id), it.skill.is_some());
+        crafting.map(craft).collect::<Vec<_>>()
     };
+    let one = |has_xp| vec![(Some("1".to_owned()), has_xp)];
+    // The server may tell of a session that began before its own message does.
     tell(&mut state, progress(1, 5), START);
-    assert!(names(&state, START).is_empty());
+    assert_eq!(crafts(&state, START), one(false));
     tell(&mut state, reading("a"), START);
-    assert_eq!(names(&state, START), ["Wrenna"]);
+    assert_eq!(crafts(&state, START), one(true));
     tell(&mut state, Answer::Reading(Ok(None)), START + 1_000);
-    assert!(names(&state, START + 1_000).is_empty());
+    assert_eq!(crafts(&state, START + 1_000), one(false));
+    tell(
+        &mut state,
+        Answer::Socket(SocketEvent::Progress(Vec::new())),
+        START + 2_000,
+    );
+    assert!(crafts(&state, START + 2_000).is_empty());
+    tell(&mut state, progress(1, 5), START + 2_000);
 
     tell(&mut state, reading("b"), START + 2_000);
     let out = Auth::SignedOut { reason: None };
@@ -181,7 +193,7 @@ fn what_is_crafted_shows_with_a_session_alone_and_never_to_another_account() {
     tell(&mut state, Answer::Auth(other), START + 4_000);
     tell(&mut state, reading("c"), START + 5_000);
     assert!(state.overlay(START + 5_000).gathering.is_some());
-    assert!(names(&state, START + 5_000).is_empty());
+    assert!(crafts(&state, START + 5_000).is_empty());
 }
 
 /// What the player does: over to the browser, start a session there, back to the game.
@@ -1285,4 +1297,188 @@ fn a_pinned_plan_is_the_accounts_own_and_is_read_only_while_it_is_seen() {
     assert_eq!(of(&state), None);
     tell(&mut state, sign_in("1"), START + 500);
     assert_eq!(state.plan().unwrap().view.slug, "Second0001");
+}
+
+/// Signed in as account 1, with "Rope" as the one item. "Mine000001" was made here for it, and "Other00001" for account 2.
+fn with_made() -> State {
+    let mut state = online();
+    tell(
+        &mut state,
+        Answer::StoredCatalogue(Some(one_item(START))),
+        START,
+    );
+    let made = [("1", "Mine000001"), ("2", "Other00001")];
+    state.settings.made = made
+        .map(|(account, slug)| Made {
+            account: account.to_owned(),
+            slug: slug.to_owned(),
+        })
+        .to_vec();
+    state.take_jobs();
+    state
+}
+
+type PlanAnswer = tokio::sync::oneshot::Receiver<Result<String, UiError>>;
+
+/// The ticket, if it was sent.
+fn wish(state: &mut State, wish: Wish, now: i64) -> (Option<Ticket>, PlanAnswer) {
+    let (reply, answer) = tokio::sync::oneshot::channel();
+    state.apply(Input::Command(Command::ChangePlan { wish, reply }), now);
+    let sent = state.take_jobs().into_iter();
+    let mut sent = sent.filter(|(_, job)| matches!(job, Job::ChangePlan { .. }));
+    (sent.next().map(|(ticket, _)| ticket), answer)
+}
+
+fn of(item: &str, quantity: u32) -> crate::plan::Target {
+    let item = item.to_owned();
+    crate::plan::Target { item, quantity }
+}
+
+fn delete(slug: &str) -> Wish {
+    let slug = slug.to_owned();
+    Wish::Delete { slug }
+}
+
+/// Nobody signs the page that asks.
+#[test]
+fn a_plan_that_was_not_made_here_by_this_account_is_never_changed_or_deleted() {
+    let mut state = with_made();
+    for slug in ["Other00001", "Strange001", ""] {
+        let target = of("1", 5);
+        let slug = slug.to_owned();
+        let set = Wish::Set {
+            slug: slug.clone(),
+            target,
+        };
+        for asked in [set, delete(&slug)] {
+            let (sent, mut answer) = wish(&mut state, asked, START);
+            assert!(sent.is_none(), "{slug}");
+            assert!(answer.try_recv().unwrap().is_err());
+        }
+    }
+    assert_eq!(state.lookup(START).made, ["Mine000001"]);
+    assert!(wish(&mut state, delete("Mine000001"), START).0.is_some());
+}
+
+#[test]
+fn plans_are_changed_one_at_a_time_a_few_a_minute_and_by_what_can_be() {
+    let mut state = with_made();
+    for target in [of("1", 0), of("1", 1_000_001), of("2", 5)] {
+        assert!(wish(&mut state, Wish::Make(target), START).0.is_none());
+    }
+    let mut make = |now, is_answered: bool| {
+        let (sent, _answer) = wish(&mut state, Wish::Make(of("1", 5)), now);
+        if let Some(ticket) = sent.filter(|_| is_answered) {
+            let refused = Err(NotChanged::Refused("No.".to_owned()));
+            state.apply(Input::Answer(ticket, Answer::PlanChanged(refused)), now);
+        }
+        sent.is_some()
+    };
+    let sent = (0..12).filter(|_| make(START, true)).count();
+    assert_eq!(sent, 10);
+    assert!(make(START + 60_000, false));
+    // Another Enter, before the answer.
+    assert!(!make(START + 60_001, false));
+}
+
+#[test]
+fn a_new_plan_is_the_accounts_that_asked_and_pinned_until_it_is_deleted() {
+    let mut state = with_made();
+    let (ticket, mut answer) = wish(&mut state, Wish::Make(of("1", 5)), START);
+    state.signed_out(None);
+    let done = |slug: &str| Answer::PlanChanged(Ok(Done::Told(slug.to_owned())));
+    state.apply(Input::Answer(ticket.unwrap(), done("New0000001")), START);
+    assert_eq!(answer.try_recv().unwrap().unwrap(), "New0000001");
+    assert!(state.lookup(START).made.is_empty());
+    let pinned = |state: &State| {
+        let pin = state.newest_settings().pin_of("1");
+        pin.map(|pin| pin.slug.clone())
+    };
+    assert_eq!(pinned(&state).as_deref(), Some("New0000001"));
+
+    let made = state.newest_settings().made.clone();
+    let mut state = online();
+    state.settings.made = made;
+    plan::pin(
+        &mut state.settings.pins,
+        "1",
+        Some(Pin::new("1".to_owned(), "New0000001".to_owned())),
+    );
+    // It was deleted on the site before.
+    let (ticket, mut answer) = wish(&mut state, delete("New0000001"), START);
+    let gone = Answer::PlanChanged(Err(NotChanged::Gone));
+    state.apply(Input::Answer(ticket.unwrap(), gone), START);
+    assert!(answer.try_recv().unwrap().is_ok());
+    assert_eq!(pinned(&state), None);
+    assert_eq!(state.lookup(START).made, ["Mine000001"]);
+}
+
+#[test]
+fn a_plan_found_after_a_lost_creation_is_pinned_but_never_changed_or_deleted() {
+    let mut state = with_made();
+    let (ticket, mut answer) = wish(&mut state, Wish::Make(of("1", 5)), START);
+    let found = Ok(Done::Found("Found00001".to_owned()));
+    state.apply(
+        Input::Answer(ticket.unwrap(), Answer::PlanChanged(found)),
+        START,
+    );
+    assert_eq!(answer.try_recv().unwrap().unwrap(), "Found00001");
+    let pin = state.newest_settings().pin_of("1").unwrap();
+    assert_eq!(pin.slug, "Found00001");
+    assert_eq!(state.lookup(START).made, ["Mine000001"]);
+    assert!(wish(&mut state, delete("Found00001"), START).0.is_none());
+}
+
+#[test]
+fn a_plan_deleted_on_the_site_is_forgotten_at_once_and_stays_pinned_as_gone() {
+    let gone = |state: &State| {
+        assert!(state.lookup(START).made.is_empty());
+        assert!(
+            state
+                .newest_settings()
+                .made
+                .iter()
+                .all(|it| it.account != "1")
+        );
+    };
+    let pinned = || {
+        let mut state = with_made();
+        let slug = Some("Mine000001".to_owned());
+        let (reply, _) = tokio::sync::oneshot::channel();
+        let pin = Command::PinPlan { slug, reply };
+        state.apply(Input::Command(pin), START);
+        tell(&mut state, Answer::SettingsSaved(true), START);
+        state
+    };
+    let asked = |state: &mut State| {
+        let mut jobs = state.take_jobs().into_iter();
+        jobs.find(|(_, job)| matches!(job, Job::Plan { .. }))
+    };
+    let shows = |state: &State| state.plan().map(|plan| plan.view.state);
+
+    // The program reads it.
+    let mut state = pinned();
+    let (ticket, _) = asked(&mut state).unwrap();
+    state.apply(Input::Answer(ticket, Answer::Plan(Ok(None))), START);
+    gone(&state);
+    assert_eq!(shows(&state), Some(PlanState::Gone));
+
+    // The search does, or a change finds out: the panel is to know too.
+    let mut state = pinned();
+    asked(&mut state);
+    state.apply(Input::PlanGone("Mine000001".to_owned()), START);
+    gone(&state);
+    assert!(asked(&mut state).is_some());
+
+    let mut state = pinned();
+    let set = Wish::Set {
+        slug: "Mine000001".to_owned(),
+        target: of("1", 5),
+    };
+    let (ticket, mut answer) = wish(&mut state, set, START);
+    let found = Answer::PlanChanged(Err(NotChanged::Gone));
+    state.apply(Input::Answer(ticket.unwrap(), found), START);
+    assert!(answer.try_recv().unwrap().is_err());
+    gone(&state);
+    assert!(state.plan().is_some());
 }

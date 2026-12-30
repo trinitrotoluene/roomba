@@ -33,12 +33,15 @@ const MAY_CALL = {
   lookup: [
     "allow-catalogue",
     "allow-close-lookup",
+    "allow-delete-plan",
     "allow-get-plan",
     "allow-get-screens",
+    "allow-make-plan",
     "allow-open-site-page",
     "allow-pin-plan",
     "allow-read",
     "allow-set-plan-filter",
+    "allow-set-plan-target",
     "allow-tell-screens",
   ],
   settings: [

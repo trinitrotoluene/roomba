@@ -3,6 +3,13 @@
 <!-- The program shows the part about its own version in Settings, under About, as plain text: a heading that is the version alone, and
 one line for each thing. -->
 
+## Next
+
+- What your characters craft now shows without a gathering session too, until 3 minutes after the last step. With a pinned plan, the plan
+  goes on from it
+- You can make a craft plan in the search: open an item, choose "Make this" and enter the amount. The plan is pinned at once. You can
+  add other items to it, and delete it
+
 ## 0.9.2
 
 - You can now install an update while the game runs. The overlay goes away for a moment, then it comes back

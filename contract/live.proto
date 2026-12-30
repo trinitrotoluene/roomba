@@ -103,6 +103,8 @@ message GatheringStaminaAccount {
 
 // What the accounts of the player's running gathering session craft, and the XP they gain. Sent to connections that asked
 // for it: once as it is, then at most once a second when it changed. Whole each time, and empty once the session ended.
+// With "currentCrafts" beside it the crafts of all the player's accounts are told without a session too: from their next step
+// until 3 minutes after the last, and with no skill. An older server ignores that.
 message GatheringProgressMessage {
   repeated GatheringProgressAccount accounts = 1;
 }

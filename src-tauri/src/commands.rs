@@ -11,7 +11,7 @@ use rumterm_core::view::{
 };
 use rumterm_core::{
     AboutLink, Area, Command, EngineHandle, Input, Link, Origin, Page, PartChoice, Pinned, Place,
-    ReadFailure, Seen, SettingsEvent, is_filter, is_slug, page_to_open,
+    ReadFailure, Seen, SettingsEvent, Target, Wish, is_filter, is_slug, page_to_open,
 };
 use tauri::ipc::{Channel, Response};
 use tauri::{AppHandle, Manager, State, WebviewWindow};
@@ -101,6 +101,62 @@ pub async fn set_plan_filter(
             tiers,
             reply,
         })
+        .await
+}
+
+/// Makes a craft plan of so many of an item, pins it, and returns its slug.
+#[tauri::command]
+pub async fn make_plan(
+    item: String,
+    quantity: u32,
+    window: WebviewWindow,
+    app: AppHandle,
+    engine: State<'_, EngineHandle>,
+) -> Result<String, UiError> {
+    let wish = Wish::Make(Target { item, quantity });
+    change_plan(wish, &window, &app, &engine).await
+}
+
+/// So many of an item in a craft plan that was made here, beside what else it makes.
+#[tauri::command]
+pub async fn set_plan_target(
+    slug: String,
+    item: String,
+    quantity: u32,
+    window: WebviewWindow,
+    app: AppHandle,
+    engine: State<'_, EngineHandle>,
+) -> Result<(), UiError> {
+    let target = Target { item, quantity };
+    let wish = Wish::Set { slug, target };
+    change_plan(wish, &window, &app, &engine).await.map(drop)
+}
+
+/// Deletes a craft plan that was made here.
+#[tauri::command]
+pub async fn delete_plan(
+    slug: String,
+    window: WebviewWindow,
+    app: AppHandle,
+    engine: State<'_, EngineHandle>,
+) -> Result<(), UiError> {
+    let wish = Wish::Delete { slug };
+    change_plan(wish, &window, &app, &engine).await.map(drop)
+}
+
+/// The engine checks what is asked, and whose plan it is.
+async fn change_plan(
+    wish: Wish,
+    window: &WebviewWindow,
+    app: &AppHandle,
+    engine: &EngineHandle,
+) -> Result<String, UiError> {
+    if !can_be_chosen(window, app) {
+        logging::refused(window.label(), "a plan nobody can have changed", "");
+        return Err(UiError::new("The plan couldn't be saved."));
+    }
+    engine
+        .command(|reply| Command::ChangePlan { wish, reply })
         .await
 }
 

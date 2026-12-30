@@ -1,4 +1,4 @@
-//! What the player's characters craft in the running session, and the XP of it, as the server tells it.
+//! What the player's characters craft, with a session or without one, and the XP of it, as the server tells it.
 //!
 //! Its times are by the server's clock, and the PC's may be wrong: what changes while we listen happened now.
 

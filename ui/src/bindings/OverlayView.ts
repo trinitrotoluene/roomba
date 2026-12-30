@@ -44,8 +44,8 @@ notice: Notice | null, session: SessionView,
  */
 gathering: GatheringView | null, 
 /**
- * Those of the player's characters that crafted or gained XP in the running session. None while none runs, or the
- * server doesn't tell.
+ * Those of the player's characters that crafted or gained XP in the running session. While none runs, those that craft,
+ * until some minutes after their last step. None if the server doesn't tell.
  */
 crafting: Array<CrafterView>, 
 /**

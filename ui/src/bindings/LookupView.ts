@@ -24,6 +24,10 @@ items: number, look: Look,
  */
 plan: string | null, 
 /**
+ * The slugs of the player's craft plans that were made here, the last one first. Only these can be changed or deleted.
+ */
+made: Array<string>, 
+/**
  * Of the characters in the game, while it is open.
  */
 stamina: Array<StaminaView>, 

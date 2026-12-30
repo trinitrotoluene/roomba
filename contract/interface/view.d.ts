@@ -17,8 +17,9 @@ export interface OverlayView {
   /** What gathering gave in the running session. None while none runs, or none was read yet. */
   gathering: GatheringView | null;
   /**
-   * Those of the player's characters that crafted or gained XP in the running session. Empty while none runs, or the server
-   * doesn't tell. Missing from an older program.
+   * Those of the player's characters that crafted or gained XP in the running session. While none runs, those that craft, until
+   * some minutes after their last step: an older program or server has none then. Empty if the server doesn't tell. Missing from an
+   * older program.
    */
   crafting?: CrafterView[];
   /**
@@ -171,7 +172,7 @@ export interface GainView {
   atMs: number;
 }
 
-/** What a character did in the session, but for what it gathered. */
+/** What a character did in the session, but for what it gathered. Without a session only its craft, and never its `skill`. */
 export interface CrafterView {
   id: string;
   name: string;

@@ -11,11 +11,11 @@ use tokio::time::Instant;
 use crate::api::Endpoints;
 use crate::auth::{Secret, TokenStore};
 use crate::backend::{NetworkBackend, Paths};
-use crate::input::{Answer, Command, Input, Reply};
+use crate::input::{Answer, Command, Input};
 use crate::jobs::{Backend, Job, Ticket};
 use crate::now_ms;
 use crate::plan::{Pinned, With};
-use crate::reads::{ReadFailure, Reads};
+use crate::reads::{self, ReadFailure, Reads};
 use crate::settings::{Hotkeys, Settings};
 use crate::state::State;
 use crate::updates::{Setup, Updater};
@@ -86,7 +86,10 @@ impl EngineHandle {
     }
 
     /// Has the engine do something a player asked for, and waits for how it went.
-    pub async fn command(&self, command: impl FnOnce(Reply) -> Command) -> Result<(), UiError> {
+    pub async fn command<T>(
+        &self,
+        command: impl FnOnce(oneshot::Sender<Result<T, UiError>>) -> Command,
+    ) -> Result<T, UiError> {
         let (reply, answer) = oneshot::channel();
         let gone = || UiError::new("The program is ending.");
         if !self.tell(Input::Command(command(reply))) {
@@ -104,7 +107,12 @@ impl EngineHandle {
 
     /// Asks one of the queries that a screen may ask as the player, and returns its `data`. Dropping this ends it.
     pub async fn read(&self, name: &str, variables: Value) -> Result<Value, ReadFailure> {
-        self.reads.read(name, variables).await
+        let slug = reads::saved_slug(name, &variables);
+        let answer = self.reads.read(name, variables).await?;
+        if let Some(slug) = slug.filter(|_| reads::is_no_plan(&answer)) {
+            self.tell(Input::PlanGone(slug));
+        }
+        Ok(answer)
     }
 }
 

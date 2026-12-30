@@ -109,6 +109,19 @@ export function setPlanFilter({ skills, tiers }: PlanFilter): Promise<void> {
   return invoke("set_plan_filter", { skills, tiers });
 }
 
+/** Makes and pins one of so many of the item, and returns its slug. */
+export function makePlan(item: string, quantity: number): Promise<string> {
+  return invoke("make_plan", { item, quantity });
+}
+
+export function setPlanTarget(slug: string, item: string, quantity: number): Promise<void> {
+  return invoke("set_plan_target", { slug, item, quantity });
+}
+
+export function deletePlan(slug: string): Promise<void> {
+  return invoke("delete_plan", { slug });
+}
+
 /** The search opens with the pinned plan, and the player is done with the overlay. */
 export function openPlan(): Promise<void> {
   return invoke("open_plan");

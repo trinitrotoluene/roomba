@@ -52,6 +52,7 @@ export const world = {
   included: [],
   refuseStart: false,
   dropAnswer: false,
+  fullOfPlans: false,
   slow: false,
   unpriced: false,
   loading: false,

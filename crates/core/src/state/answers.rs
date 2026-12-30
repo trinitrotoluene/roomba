@@ -74,6 +74,7 @@ impl State {
                     self.look_at_plan(now);
                 }
             }
+            Answer::PlanChanged(result) => self.plan_changed(ticket, result, now),
             Answer::PlanScratch(answer) => self.plan.scratch_answered(ticket, answer),
             Answer::StoredCatalogue(stored) => {
                 self.disk_read = true;

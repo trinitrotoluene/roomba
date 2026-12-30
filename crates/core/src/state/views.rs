@@ -29,12 +29,14 @@ impl State {
             gathering.stale |= self.freshness.is_stale(now);
         }
         let name_of = |id: &str| self.settings.name_of(id);
-        // Without a session what it told is over.
-        let crafting = gathering.as_ref().map(|_| {
-            let made_by = |craft: &Craft| self.plan.made_by(craft);
-            self.crafting.view(&self.catalogue, name_of, made_by, now)
-        });
+        let made_by = |craft: &Craft| self.plan.made_by(craft);
+        let crafting =
+            (!self.out_of_date).then(|| self.crafting.view(&self.catalogue, name_of, made_by, now));
         let mut crafting = crafting.unwrap_or_default();
+        if gathering.is_none() {
+            // What was gained is a session's, and over with it. What is being crafted isn't.
+            crafting.iter_mut().for_each(|it| it.skill = None);
+        }
         if !self.settings.craft_xp {
             let crafts = crafting.iter_mut().filter_map(|it| it.craft.as_mut());
             crafts.for_each(|craft| craft.xp = None);
@@ -118,9 +120,18 @@ impl State {
                 .pin()
                 .filter(|_| self.lookup_at_plan)
                 .map(|pin| pin.slug.clone()),
+            made: self.made().map(str::to_owned).collect(),
             stamina: list.map_or_else(Vec::new, |list| list.characters),
             doing: self.lookup_open.then(|| self.doing(now)),
         }
+    }
+
+    /// The slugs of the signed-in account's plans that were made here.
+    fn made(&self) -> impl Iterator<Item = &str> {
+        let own = self.accounts.own_id();
+        let made = self.settings.made.iter();
+        made.filter(move |it| Some(it.account.as_str()) == own)
+            .map(|it| it.slug.as_str())
     }
 
     pub fn settings(&self) -> SettingsView {

@@ -2,12 +2,15 @@ import type { SearchHost } from "../../../contract/interface/host";
 import type { LookupView } from "../bindings/LookupView";
 import {
   closeLookup,
+  deletePlan,
   loadCatalogue,
+  makePlan,
   openSitePage,
   pinPlan,
   read,
   reportProblem,
   setPlanFilter,
+  setPlanTarget,
   toUiError,
   watchView,
 } from "../ipc";
@@ -15,11 +18,17 @@ import { followLook } from "../shared/look";
 import { followPlan } from "../shared/plan";
 import type { Shown } from "../shared/screen";
 
+/** Whatever went wrong, the player reads it. */
+const says = (error: unknown): never => {
+  throw new Error(toUiError(error).message);
+};
+
 /** What the search is given. It is there before the first view: until then the box counts as closed. */
 export function createHost({ gaveUp, restart }: Shown): SearchHost {
   const openWatchers = new Set<(isOpen: boolean, plan?: string | null) => void>();
   const staminaWatchers = new Set<(stamina: LookupView["stamina"]) => void>();
   const doingWatchers = new Set<(doing: LookupView["doing"]) => void>();
+  const madeWatchers = new Set<(made: LookupView["made"]) => void>();
   let last: LookupView | null = null;
   /** The one whose sign-in and items the screen has. */
   let screens: LookupView | null = null;
@@ -29,7 +38,7 @@ export function createHost({ gaveUp, restart }: Shown): SearchHost {
 
   /** The screen may not have stopped watching, and would then stay in memory. */
   const startAnew = () => {
-    for (const watchers of [openWatchers, look, staminaWatchers, doingWatchers, plan])
+    for (const watchers of [openWatchers, look, staminaWatchers, doingWatchers, madeWatchers, plan])
       watchers.clear();
     restart();
   };
@@ -59,6 +68,7 @@ export function createHost({ gaveUp, restart }: Shown): SearchHost {
     }
     for (const tell of staminaWatchers) tell(view.stamina);
     for (const tell of doingWatchers) tell(view.doing);
+    for (const tell of madeWatchers) tell(view.made);
   };
   watchView("lookup", follow, (error) => gaveUp(error.message));
 
@@ -86,6 +96,15 @@ export function createHost({ gaveUp, restart }: Shown): SearchHost {
     watchPlan: (onPlan) => plan.watch(onPlan),
     pinPlan,
     setPlanFilter,
+    watchMade(onMade) {
+      const tell = (made: LookupView["made"]) => onMade(made);
+      madeWatchers.add(tell);
+      tell(last?.made ?? []);
+      return () => void madeWatchers.delete(tell);
+    },
+    makePlan: (item, quantity) => makePlan(item, quantity).catch(says),
+    setPlanTarget: (slug, item, quantity) => setPlanTarget(slug, item, quantity).catch(says),
+    deletePlan: (slug) => deletePlan(slug).catch(says),
     close: () =>
       void closeLookup().catch((error: unknown) => reportProblem(toUiError(error).message)),
     catalogue: loadCatalogue,

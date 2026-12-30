@@ -3,7 +3,7 @@ import type { CraftView } from "./CraftView";
 import type { SkillView } from "./SkillView";
 
 /**
- * What a character did in the session, but for what it gathered.
+ * What a character did in the session, but for what it gathered. Without a session only its craft.
  */
 export type CrafterView = { id: string, name: string, 
 /**
@@ -11,7 +11,7 @@ export type CrafterView = { id: string, name: string,
  */
 place: number | null, 
 /**
- * None: it gained no XP yet.
+ * None: it gained no XP yet, or no session runs.
  */
 skill: SkillView | null, 
 /**

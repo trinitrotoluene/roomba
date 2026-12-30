@@ -33,8 +33,8 @@ pub struct OverlayView {
     pub session: SessionView,
     /// What gathering gave in the running session. None while none runs, or none was read yet.
     pub gathering: Option<GatheringView>,
-    /// Those of the player's characters that crafted or gained XP in the running session. None while none runs, or the
-    /// server doesn't tell.
+    /// Those of the player's characters that crafted or gained XP in the running session. While none runs, those that craft,
+    /// until some minutes after their last step. None if the server doesn't tell.
     pub crafting: Vec<CrafterView>,
     /// The passive crafts of the player's characters, with a session or without one, by `place`.
     pub passive: Vec<PassiveView>,
@@ -122,7 +122,7 @@ pub struct GainView {
     pub at_ms: i64,
 }
 
-/// What a character did in the session, but for what it gathered.
+/// What a character did in the session, but for what it gathered. Without a session only its craft.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -131,7 +131,7 @@ pub struct CrafterView {
     pub name: String,
     /// As in `StaminaView`.
     pub place: Option<u32>,
-    /// None: it gained no XP yet.
+    /// None: it gained no XP yet, or no session runs.
     pub skill: Option<SkillView>,
     /// None: it crafted nothing yet.
     pub craft: Option<CraftView>,

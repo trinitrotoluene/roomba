@@ -1,6 +1,7 @@
 //! What the engine has done outside itself, as it never waits: requests, the socket and files.
 
 use crate::auth::Secret;
+use crate::plan::Wish;
 use crate::session::Change;
 use crate::settings::Settings;
 use crate::updates::Release;
@@ -39,6 +40,14 @@ pub enum Job {
     /// What it takes with nothing held, as it was saved.
     PlanScratch {
         saved: Value,
+    },
+    /// Make, change or delete a craft plan of the player's.
+    ChangePlan {
+        wish: Wish,
+        /// What a new one is called.
+        name: String,
+        /// The ticket of the sign-in it was asked in. It is sent as no other.
+        sign_in: Ticket,
     },
     StoredCatalogue,
     Catalogue,

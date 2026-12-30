@@ -1,0 +1,3 @@
+mutation DeleteSavedCraftPlan($slug: String!) {
+  deleteSavedCraftPlan(slug: $slug)
+}

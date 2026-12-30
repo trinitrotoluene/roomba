@@ -149,6 +149,21 @@ export interface SearchHost {
   pinPlan?(slug: string | null): Promise<void>;
   /** Of the pinned plan. Rejects without one. */
   setPlanFilter?(filter: PlanFilter): Promise<void>;
+  /**
+   * Calls back with the slugs of the craft plans that the signed-in player made here, now and at each change. No other plan can be
+   * changed or deleted. Missing from an older program, as are the three below it. They reject with an error whose `message` is for
+   * the player, and one is done at a time.
+   */
+  watchMade?(onMade: (slugs: string[]) => void): () => void;
+  /**
+   * Makes a craft plan of so many of an item in all, a whole number of 1 to 1,000,000. The plan has the item's name and makes
+   * everything itself. It is pinned at once, in place of any other. Returns its slug.
+   */
+  makePlan?(item: string, quantity: number): Promise<string>;
+  /** So many of an item in a plan of `watchMade`: beside its other targets, or in place of what it had of that item. */
+  setPlanTarget?(slug: string, item: string, quantity: number): Promise<void>;
+  /** Deletes a plan of `watchMade`, and unpins it. */
+  deletePlan?(slug: string): Promise<void>;
   /** Opens the site in the browser: the program makes the address. Rejects if it couldn't. */
   openPage(kind: PageKind, id: string): Promise<void>;
   /** The pack can't go on. */

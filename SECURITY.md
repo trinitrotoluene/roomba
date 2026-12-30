@@ -18,18 +18,19 @@ in the Discord channel about something that puts players at risk. Only the newes
 - **Your sign-in.** One token is in Windows Credential Manager. No page gets it, and the log never contains it. If you
   uninstall the program, the token stays: sign out first.
 - **Your RumTerm account.** The program reads your data, and signs in and out. It can start or end a gathering session only while you use
-  the overlay with F8. But the token is an ordinary sign-in: a person who steals it can act as you on the site.
+  the overlay with F8. While you use the search window, it can make a craft plan. It can change and delete the craft plans that it
+  made, and no others. But the token is an ordinary sign-in: a person who steals it can act as you on the site.
 
 ## What leaves your PC
 
-| Where to          | What for                                                                                                                                                          |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `api.rumbagh.app` | Your data, and the text that you type in the search window. It also learns the version of the program, and for which of your characters the overlay plays a sound |
-| `cdn.rumbagh.app` | The icons                                                                                                                                                         |
-| `rumbagh.app`     | The screens. The request contains nothing about you, but the site sees your internet address                                                                      |
-| `github.com`      | New versions, and the installer after your click. GitHub does not learn which version you have                                                                    |
-| The login page    | Your sign-in, in a window of its own                                                                                                                              |
-| Microsoft         | The installer gets WebView2 if your PC does not have it. WebView2 can send its own diagnostic data                                                                |
+| Where to          | What for                                                                                                                                                                                                                                  |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api.rumbagh.app` | Your data, the text that you type in the search window, and the items and amounts of the craft plans that you make or change there. It also learns the version of the program, and for which of your characters the overlay plays a sound |
+| `cdn.rumbagh.app` | The icons                                                                                                                                                                                                                                 |
+| `rumbagh.app`     | The screens. The request contains nothing about you, but the site sees your internet address                                                                                                                                              |
+| `github.com`      | New versions, and the installer after your click. GitHub does not learn which version you have                                                                                                                                            |
+| The login page    | Your sign-in, in a window of its own                                                                                                                                                                                                      |
+| Microsoft         | The installer gets WebView2 if your PC does not have it. WebView2 can send its own diagnostic data                                                                                                                                        |
 
 The program has no telemetry of its own.
 
@@ -51,6 +52,8 @@ Whatever a screen contains, it **cannot**
 - read and send out your data on RumTerm, for example your orders, and what you type in the two windows
 - do what you can do there: start or end a gathering session, pin a plan, move the overlay, or open Settings or a page of the
   site
+- make craft plans while the search window is open, and change or delete the craft plans that the program made, with what
+  you added to them on the site. The program makes at most 10 such changes in a minute
 - make the program slow or stop it.
 
 This is almost the same risk as when you use the site in your browser. The site gets your sign-in there too, with each request.
@@ -114,7 +117,8 @@ above the game, is in front. While you use the overlay with F8, it also takes th
    `signing_in_stays_on_the_web_and_never_loads_the_site`, `an_unlocked_window_goes_nowhere`.
 5. **What can the screens call?** The commands in `src-tauri/capabilities/overlay.json` and `lookup.json`. Tests:
    `a_window_can_call_its_own_commands_alone_and_the_sign_in_none`,
-   `what_the_program_does_not_have_or_is_too_large_is_never_sent`.
+   `what_the_program_does_not_have_or_is_too_large_is_never_sent`,
+   `a_plan_that_was_not_made_here_by_this_account_is_never_changed_or_deleted`.
 6. **Can the screens leave their window?** No: `lock_page` in `platform/windows.rs`, `may_reach` in
    `src-tauri/src/app_windows.rs`, and the policy in `src-tauri/tauri.conf.json`. Test:
    `our_pages_reach_only_us_and_the_icons`.

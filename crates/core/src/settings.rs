@@ -11,7 +11,7 @@ use serde_json::{Map, Value};
 use crate::data::Account;
 use crate::files::{self, FileError};
 use crate::notices::Wanted;
-use crate::plan::{self, Pin};
+use crate::plan::{self, Made, Pin};
 use crate::updates::Notes;
 use crate::view::{
     AlertOptions, CharacterView, HotkeyName, Look, Movement, OptionsView, PartChoice, Place,
@@ -50,8 +50,11 @@ pub struct Settings {
     pub characters: Vec<CharacterView>,
     pub hotkeys: Hotkeys,
     /// The craft plan each account pinned, the last one first.
-    #[serde(skip_serializing_if = "Vec::is_empty", deserialize_with = "read_pins")]
+    #[serde(skip_serializing_if = "Vec::is_empty", deserialize_with = "read_list")]
     pub pins: Vec<Pin>,
+    /// The craft plans that were made here, the last one first. No other is ever changed or deleted.
+    #[serde(skip_serializing_if = "Vec::is_empty", deserialize_with = "read_list")]
+    pub made: Vec<Made>,
     /// Whether to keep a log.
     log: bool,
     pub updates: Notes,
@@ -83,10 +86,13 @@ fn read_place<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Place, D::Er
     })
 }
 
-fn read_pins<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<Pin>, D::Error> {
+/// An entry that can't be costs none of the others.
+fn read_list<'de, D: Deserializer<'de>, T: DeserializeOwned>(
+    deserializer: D,
+) -> Result<Vec<T>, D::Error> {
     let written: Vec<Value> = read_or_default(deserializer)?;
-    let pins = written.into_iter().map(serde_json::from_value);
-    Ok(pins.filter_map(Result::ok).collect())
+    let list = written.into_iter().map(serde_json::from_value);
+    Ok(list.filter_map(Result::ok).collect())
 }
 
 /// The keys, by the names the hotkey library reads.
@@ -115,6 +121,7 @@ impl Default for Settings {
             characters: Vec::new(),
             hotkeys: Hotkeys::default(),
             pins: Vec::new(),
+            made: Vec::new(),
             log: false,
             updates: Notes::default(),
             try_release: None,
@@ -214,6 +221,7 @@ impl Settings {
         }
         self.parts = self.parts.filter(|parts| PartChoice::are_sound(parts));
         self.pins = plan::mended(self.pins);
+        self.made = plan::mended_made(self.made);
         self.hotkeys = self.hotkeys.mended();
         self
     }

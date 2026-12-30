@@ -19,6 +19,7 @@ use crate::input::{Answer, Input};
 use crate::jobs::{Backend, Failure, Job, SocketJob, Ticket};
 use crate::live::Connection;
 use crate::now_ms;
+use crate::plan::change::Changer;
 use crate::reads::Reads;
 use crate::session::change;
 use crate::updates::{Fetcher, Installer, Release, UpdateNews, Updater};
@@ -51,6 +52,7 @@ struct Shared {
     inputs: mpsc::Sender<Input>,
     client: Arc<Client>,
     tokens: Arc<Tokens>,
+    plans: Changer,
     updates: Option<Updating>,
 }
 
@@ -94,13 +96,15 @@ impl NetworkBackend {
         };
         let client = Arc::new(Client::new(endpoints.clone())?);
         let tokens = Tokens::new(client.clone(), store, inputs.clone(), stored);
+        let tokens = Arc::new(tokens);
         Ok(Self {
             shared: Arc::new(Shared {
                 paths,
                 endpoints,
                 inputs,
+                plans: Changer::new(client.clone(), tokens.clone()),
                 client,
-                tokens: Arc::new(tokens),
+                tokens,
                 updates,
             }),
             socket: Mutex::default(),
@@ -237,6 +241,11 @@ impl Shared {
             } => {
                 Answer::SessionChanged(change::run(&self.client, &self.tokens, sign_in, what).await)
             }
+            Job::ChangePlan {
+                wish,
+                name,
+                sign_in,
+            } => Answer::PlanChanged(self.plans.run(sign_in, wish, &name).await),
             Job::Running => Answer::Running(
                 self.ask::<types::RunningData>(&documents::RUNNING_GATHERING, json!({}))
                     .await

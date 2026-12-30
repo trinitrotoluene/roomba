@@ -19,6 +19,7 @@ use serde_json::{Value, json};
 use crate::auth::Secret;
 use crate::cut;
 use crate::jobs::Failure;
+use crate::plan::change::NotChanged;
 use crate::reads::{self, ReadFailure};
 use documents::Document;
 
@@ -29,6 +30,8 @@ const LARGEST: usize = 32 * 1024 * 1024;
 /// The most that a screen's read may bring.
 const LARGEST_READ: usize = 8 * 1024 * 1024;
 const GATHERING_REFUSED: &str = "GATHERING_REFUSED";
+/// What the server says when something broke in it. That isn't for the player, and what it did isn't known.
+const BROKE: &str = "Unexpected Execution Error";
 /// As much of a refusal as the player reads.
 const REFUSAL: usize = 200;
 
@@ -63,7 +66,10 @@ struct Extensions {
 /// How a request went wrong, for the log. Never holds an address or a body. What the server says of it is cut when it
 /// is described.
 enum Problem {
-    Code(String),
+    Code {
+        code: String,
+        words: String,
+    },
     /// With the server's words for the player.
     Refused(String),
     Status(u16),
@@ -97,6 +103,27 @@ impl Client {
         variables: &Value,
         token: Option<&Secret>,
     ) -> Result<T, Failure> {
+        let answer = self.post(document, variables, token).await;
+        answer.map_err(|problem| problem.failure())
+    }
+
+    /// The same for a change to a craft plan, whose refusal the player reads.
+    pub async fn change<T: DeserializeOwned>(
+        &self,
+        document: &Document,
+        variables: &Value,
+        token: &Secret,
+    ) -> Result<T, NotChanged> {
+        let answer = self.post(document, variables, Some(token)).await;
+        answer.map_err(|problem| problem.not_changed())
+    }
+
+    async fn post<T: DeserializeOwned>(
+        &self,
+        document: &Document,
+        variables: &Value,
+        token: Option<&Secret>,
+    ) -> Result<T, Problem> {
         let body = json!({
             "operationName": document.name,
             "query": document.text,
@@ -109,7 +136,7 @@ impl Client {
         let started = Instant::now();
         let answer = answer(request, LARGEST).await;
         self.log(document.name, started, answer.as_ref().err());
-        answer.map_err(|problem| problem.failure())
+        answer
     }
 
     /// Sends a query that a screen brought.
@@ -170,7 +197,10 @@ async fn answer<T: DeserializeOwned>(
     if let Some(error) = envelope.errors.into_iter().flatten().next() {
         return Err(match error.extensions.code {
             code if code == GATHERING_REFUSED => Problem::Refused(error.message),
-            code => Problem::Code(code),
+            code => Problem::Code {
+                code,
+                words: error.message,
+            },
         });
     }
     if !(200..300).contains(&status) {
@@ -220,8 +250,10 @@ fn not_the_api(status: u16, headers: &HeaderMap) -> Problem {
 impl Problem {
     fn failure(&self) -> Failure {
         let code = match self {
-            Self::Code(code) => code,
-            Self::Refused(words) => return refusal(words),
+            Self::Code { code, .. } => code,
+            Self::Refused(words) => {
+                return plain(words).map_or(Failure::NotKnown, Failure::Refused);
+            }
             _ => return Failure::Unreachable,
         };
         match code.as_str() {
@@ -234,7 +266,7 @@ impl Problem {
     /// The same for a screen's read, where the server's "no" is about that read alone.
     fn read_failure(&self) -> ReadFailure {
         match self {
-            Self::Code(code) => match code.as_str() {
+            Self::Code { code, .. } => match code.as_str() {
                 "AUTH_NOT_AUTHENTICATED" => ReadFailure::SignedOut,
                 "UNTRUSTED_DOCUMENT" => ReadFailure::OutOfDate,
                 _ => ReadFailure::Refused,
@@ -246,10 +278,30 @@ impl Problem {
         }
     }
 
+    fn not_changed(&self) -> NotChanged {
+        match self {
+            Self::Code { code, words } => match code.as_str() {
+                "AUTH_NOT_AUTHENTICATED" | "AUTH_NOT_AUTHORIZED" => NotChanged::SignedOut,
+                "UNTRUSTED_DOCUMENT" => NotChanged::OutOfDate,
+                "PLAN_CHANGED" => NotChanged::ChangedMeanwhile,
+                _ if words == BROKE => NotChanged::Unanswered,
+                _ => plain(words).map_or(NotChanged::Unanswered, NotChanged::Refused),
+            },
+            Self::Refused(words) => {
+                plain(words).map_or(NotChanged::Unanswered, NotChanged::Refused)
+            }
+            Self::Status(_)
+            | Self::NotTheApi { .. }
+            | Self::Transport(_)
+            | Self::TooLarge
+            | Self::NoData => NotChanged::Unanswered,
+        }
+    }
+
     fn describe(&self) -> String {
         match self {
-            Self::Code(code) if code.is_empty() => "an error without a code".to_owned(),
-            Self::Code(code) => cut(code),
+            Self::Code { code, .. } if code.is_empty() => "an error without a code".to_owned(),
+            Self::Code { code, .. } => cut(code),
             Self::Refused(_) => GATHERING_REFUSED.to_owned(),
             Self::Status(status) => format!("status {status}"),
             Self::NotTheApi {
@@ -268,8 +320,8 @@ impl Problem {
     }
 }
 
-/// One plain line.
-fn refusal(words: &str) -> Failure {
+/// One plain line of the server's words. None: it has none.
+fn plain(words: &str) -> Option<String> {
     let plain: String = words
         .split(|letter: char| letter.is_control() || letter.is_whitespace())
         .filter(|word| !word.is_empty())
@@ -278,11 +330,7 @@ fn refusal(words: &str) -> Failure {
         .chars()
         .take(REFUSAL)
         .collect();
-    if plain.is_empty() {
-        Failure::NotKnown
-    } else {
-        Failure::Refused(plain)
-    }
+    (!plain.is_empty()).then_some(plain)
 }
 
 #[cfg(test)]
@@ -293,7 +341,10 @@ mod tests {
     fn a_servers_text_is_cut_in_the_log() {
         let long = "x".repeat(1_000_000);
         let problems = [
-            Problem::Code(long.clone()),
+            Problem::Code {
+                code: long.clone(),
+                words: long.clone(),
+            },
             Problem::NotTheApi {
                 status: 200,
                 kind: long.clone(),

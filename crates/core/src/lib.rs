@@ -45,7 +45,7 @@ pub use input::{Command, HotkeyStates, Input, Origin, Seen, SettingsEvent, SignI
 pub use links::{AboutLink, Link, Page, PageKind, is_slug, page_to_open};
 pub use moving::{Area, OVERLAY_SIZE, Place, Shape, Sight, Stage};
 pub use parts::PartChoice;
-pub use plan::{Pinned, is_filter};
+pub use plan::{Pinned, Target, Wish, is_filter};
 pub use reads::ReadFailure;
 pub use settings::{Hotkeys, Settings};
 

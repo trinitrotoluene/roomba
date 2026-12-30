@@ -1,7 +1,9 @@
 //! The craft plan that the player pinned: which it is, how the site costs it, and how the server says that its items stand
 //! now. What is shown of it, the screens reckon.
 
+pub mod change;
 mod costing;
+mod made;
 mod pin;
 #[cfg(test)]
 mod tests;
@@ -13,6 +15,7 @@ use serde::{Serialize, Serializer};
 use serde_json::Value;
 
 pub use self::costing::{PlanRead, With, for_its_luck, variables};
+pub use self::made::{Made, Making, Target, Wish, forget, mended as mended_made, remember};
 pub use self::pin::{Pin, is_filter, mended, pin};
 
 use self::costing::{Need, is_tried, needs};
@@ -208,6 +211,10 @@ impl Plan {
 
     pub fn slug(&self) -> Option<&str> {
         self.slug.as_deref()
+    }
+
+    pub fn is_gone(&self) -> bool {
+        self.is_gone
     }
 
     /// The server says how the items stand, or that there is no such plan for this player any more.

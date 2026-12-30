@@ -9,6 +9,8 @@ mod views;
 
 use std::collections::VecDeque;
 
+use tokio::sync::oneshot;
+
 use crate::accounts::Accounts;
 use crate::auth::Secret;
 use crate::bell::Bell;
@@ -18,12 +20,15 @@ use crate::data::Account;
 use crate::freshness::Freshness;
 use crate::game::GameState;
 use crate::gathering::Gathering;
-use crate::input::{Command, HotkeyStates, Input, ItemsReply, Reply, SettingsEvent, SignInEvent};
+use crate::input::{
+    Command, HotkeyStates, Input, ItemsReply, PlanReply, Reply, SettingsEvent, SignInEvent,
+};
 use crate::jobs::{Job, SocketJob, Ticket};
 use crate::notices::{Notices, SiteList, Wanted};
 use crate::orders::OwnItems;
 use crate::passive::Passive;
-use crate::plan::{self, Pin, Plan};
+use crate::plan::change::{Done, NotChanged};
+use crate::plan::{self, Made, Making, Pin, Plan, Wish};
 use crate::polls::{Polls, Random};
 use crate::reads::{May, ReadFailure};
 use crate::reconnect::Reconnect;
@@ -154,6 +159,8 @@ pub struct State {
     crafting: Crafting,
     passive: Passive,
     plan: Plan,
+    /// Making, changing and deleting craft plans.
+    making: Making,
     stamina: StaminaList,
     notices: Notices,
     bell: Bell,
@@ -257,6 +264,7 @@ impl State {
             crafting: Crafting::default(),
             passive: Passive::default(),
             plan: Plan::default(),
+            making: Making::default(),
             stamina: StaminaList::default(),
             parts: Vec::new(),
             screens: ScreensView::default(),
@@ -312,6 +320,7 @@ impl State {
             Input::Screens(screens) => self.screens = screens,
             Input::Sounds(sounds) => self.is_mute = !sounds,
             Input::Lookup(open) => self.lookup_changed(open, false),
+            Input::PlanGone(slug) => self.plan_gone(&slug, now),
             Input::LookupAtPlan => self.lookup_changed(true, true),
             Input::Hotkeys(hotkeys) => self.hotkeys = hotkeys,
             Input::Settings(SettingsEvent::Opened) => self.settings_open = true,
@@ -444,6 +453,7 @@ impl State {
                     ..pin?.clone()
                 }))
             }),
+            Command::ChangePlan { wish, reply } => self.change_plan(wish, reply, now),
             Command::SaveKey { name, keys, reply } => {
                 let mut settings = self.newest_settings().clone();
                 settings.hotkeys = settings.hotkeys.with(name, keys);
@@ -476,6 +486,117 @@ impl State {
         self.save(settings, Some(reply));
     }
 
+    /// The search's page asked for it, which nobody signs. So it is held to here: a new plan, or one made here by this account.
+    fn change_plan(&mut self, wish: Wish, reply: PlanReply, now: i64) {
+        match self.may_change_plan(&wish, now) {
+            Ok((account, name, sign_in)) => {
+                let job = Job::ChangePlan {
+                    wish: wish.clone(),
+                    name,
+                    sign_in,
+                };
+                let ticket = self.jobs.add(job);
+                self.making.begin(ticket, account, wish, reply, now);
+            }
+            Err(why) => answer(reply, Err(UiError::new(why))),
+        }
+    }
+
+    /// The account whose plan it is, the name of the item and the sign-in. Or why not, for the player.
+    fn may_change_plan(
+        &mut self,
+        wish: &Wish,
+        now: i64,
+    ) -> Result<(String, String, Ticket), &'static str> {
+        let own = self.accounts.own_id().filter(|_| self.online);
+        let (Some(account), Some(sign_in)) = (own, self.sign_in_ticket) else {
+            return Err("Sign in, and try again.");
+        };
+        let account = account.to_owned();
+        let name = match wish.target() {
+            Some(target) if !target.is_sound() => return Err("The plan can't have that many."),
+            Some(target) => match self.catalogue.get(&target.item) {
+                Some(item) => item.name.clone(),
+                None => return Err("This item isn't known."),
+            },
+            None => String::new(),
+        };
+        if let Some(slug) = wish.changes() {
+            let is_it = |made: &Made| made.account == account && made.slug == slug;
+            if !self.newest_settings().made.iter().any(is_it) {
+                return Err("Change this plan on the site.");
+            }
+        }
+        self.making.may_begin(now)?;
+        Ok((account, name, sign_in))
+    }
+
+    fn plan_changed(&mut self, ticket: Ticket, result: Result<Done, NotChanged>, now: i64) {
+        let Some(asked) = self.making.answered(ticket) else {
+            return;
+        };
+        let account = asked.account;
+        let result = match (result, asked.wish) {
+            (Ok(done), Wish::Make(_)) => {
+                let is_ours = matches!(done, Done::Told(_));
+                let (Done::Told(slug) | Done::Found(slug)) = done;
+                let made = Made {
+                    account: account.clone(),
+                    slug: slug.clone(),
+                };
+                let pin = Pin::new(account, slug.clone());
+                self.keep(|settings| {
+                    if is_ours {
+                        plan::remember(&mut settings.made, &made);
+                    }
+                    plan::pin(&mut settings.pins, &pin.account, Some(pin.clone()));
+                });
+                Ok(slug)
+            }
+            (Ok(_), Wish::Set { slug, .. }) => {
+                if self.plan.slug() == Some(slug.as_str()) {
+                    self.plan.restart(now);
+                }
+                Ok(slug)
+            }
+            (Ok(_) | Err(NotChanged::Gone), Wish::Delete { slug }) => {
+                self.keep(|settings| {
+                    plan::forget(&mut settings.made, &slug);
+                    let pinned = settings.pin_of(&account);
+                    if pinned.is_some_and(|pin| pin.slug == slug) {
+                        plan::pin(&mut settings.pins, &account, None);
+                    }
+                });
+                Ok(slug)
+            }
+            (Err(NotChanged::Gone), Wish::Set { slug, .. }) => {
+                self.plan_gone(&slug, now);
+                Err(NotChanged::Gone)
+            }
+            (Err(why), _) => Err(why),
+        };
+        answer(asked.reply, result.map_err(|why| UiError::new(why.words())));
+    }
+
+    /// There is no such plan any more. It stays pinned, and the panel says so.
+    fn plan_gone(&mut self, slug: &str, now: i64) {
+        if self.newest_settings().made.iter().any(|it| it.slug == slug) {
+            self.keep(|settings| plan::forget(&mut settings.made, slug));
+        }
+        if self.plan.slug() == Some(slug) && !self.plan.is_gone() {
+            self.plan.restart(now);
+        }
+    }
+
+    /// It is so from now on, written or not: it is done already.
+    fn keep(&mut self, change: impl Fn(&mut Settings)) {
+        change(&mut self.settings);
+        for saving in &mut self.saving {
+            change(&mut saving.settings);
+        }
+        self.save(self.newest_settings().clone(), None);
+    }
+
     /// The plan that the signed-in account has pinned.
     fn pin(&self) -> Option<&Pin> {
         self.settings.pin_of(self.accounts.own_id()?)
@@ -483,6 +604,11 @@ impl State {
 
     /// What the session has now, or how the plan stands, may be news.
     fn look_at_plan(&mut self, now: i64) {
+        if self.plan.is_gone()
+            && let Some(slug) = self.plan.slug().map(str::to_owned)
+        {
+            self.plan_gone(&slug, now);
+        }
         self.plan.settle(self.crafting.crafts());
         let wanted = self.settings.wanted();
         for enough in self.plan.look(&self.gathering, now) {
@@ -495,11 +621,7 @@ impl State {
         if place == self.settings.place {
             return;
         }
-        self.settings.place = place;
-        for saving in &mut self.saving {
-            saving.settings.place = place;
-        }
-        self.save(self.newest_settings().clone(), None);
+        self.keep(|settings| settings.place = place);
     }
 
     /// As for its place.
@@ -507,11 +629,7 @@ impl State {
         if parts == self.newest_settings().parts {
             return;
         }
-        self.settings.parts.clone_from(&parts);
-        for saving in &mut self.saving {
-            saving.settings.parts.clone_from(&parts);
-        }
-        self.save(self.newest_settings().clone(), None);
+        self.keep(|settings| settings.parts.clone_from(&parts));
     }
 
     /// Remembers characters of the player's, for their names and switches to be in settings.
@@ -863,7 +981,7 @@ impl State {
     }
 }
 
-fn answer(reply: Reply, result: Result<(), UiError>) {
+fn answer<T>(reply: oneshot::Sender<Result<T, UiError>>, result: Result<T, UiError>) {
     // The window that asked may be closed.
     let _ = reply.send(result);
 }

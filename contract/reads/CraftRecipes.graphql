@@ -1,0 +1,95 @@
+query CraftRecipes($item: String!) {
+  craftRecipes(item: $item) {
+    recipe {
+      ...CraftRecipeFields
+      __typename
+    }
+    isDefault
+    excludedByDefault
+    rareRoll {
+      rare
+      rareChance
+      common
+      commonChance
+      __typename
+    }
+    __typename
+  }
+}
+
+fragment CraftRecipeFields on CraftRecipe {
+  id
+  name
+  kind
+  takes {
+    item
+    quantity
+    __typename
+  }
+  gives {
+    item
+    quantity
+    __typename
+  }
+  station {
+    name
+    tier
+    icon
+    description
+    buildingId
+    __typename
+  }
+  skills {
+    name
+    level
+    __typename
+  }
+  tool {
+    name
+    level
+    icon
+    __typename
+  }
+  resource {
+    resourceId
+    name
+    icon
+    description
+    tier
+    __typename
+  }
+  enemy {
+    enemyId
+    name
+    icon
+    description
+    tier
+    __typename
+  }
+  placed {
+    name
+    icon
+    description
+    tier
+    __typename
+  }
+  building {
+    name
+    tier
+    icon
+    description
+    __typename
+  }
+  claim {
+    kind
+    tier
+    __typename
+  }
+  device
+  stages {
+    verb
+    waitSeconds
+    __typename
+  }
+  __typename
+}
