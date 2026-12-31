@@ -3,7 +3,7 @@
 <!-- The program shows the part about its own version in Settings, under About, as plain text: a heading that is the version alone, and
 one line for each thing. -->
 
-## Next
+## 0.9.5
 
 - You now sign in with your own browser: click "Sign in", then "Approve" on the page that opens. If you are signed in to RumTerm there,
   that is all
