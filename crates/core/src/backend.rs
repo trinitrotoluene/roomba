@@ -52,6 +52,8 @@ struct Shared {
     inputs: mpsc::Sender<Input>,
     client: Arc<Client>,
     tokens: Arc<Tokens>,
+    /// Where an older version kept its session.
+    old_store: Arc<dyn TokenStore>,
     plans: Changer,
     updates: Option<Updating>,
 }
@@ -82,6 +84,7 @@ impl NetworkBackend {
         paths: Paths,
         endpoints: Endpoints,
         store: Arc<dyn TokenStore>,
+        old_store: Arc<dyn TokenStore>,
         stored: Option<(Ticket, Secret)>,
         updater: Option<Updater>,
         inputs: mpsc::Sender<Input>,
@@ -105,6 +108,7 @@ impl NetworkBackend {
                 plans: Changer::new(client.clone(), tokens.clone()),
                 client,
                 tokens,
+                old_store,
                 updates,
             }),
             socket: Mutex::default(),
@@ -183,6 +187,13 @@ impl Backend for NetworkBackend {
             self.socket(ticket, job);
             return;
         }
+        if job == Job::SignIn {
+            let tokens = self.shared.tokens.clone();
+            // Not in the task: an end that comes right after this must find it.
+            let attempt = tokens.begin(ticket);
+            tokio::spawn(async move { tokens.sign_in(attempt).await });
+            return;
+        }
         let downloads = matches!(job, Job::DownloadUpdate(_));
         if downloads || job == Job::DropUpdate {
             let mut download = self.download.lock().unwrap_or_else(PoisonError::into_inner);
@@ -217,10 +228,6 @@ impl Shared {
     /// Does a job. Returns None if whoever did it has already told the engine what came of it.
     async fn work(&self, ticket: Ticket, job: Job) -> Option<Answer> {
         Some(match job {
-            Job::Exchange { code } => {
-                self.tokens.exchange(ticket, code).await;
-                return None;
-            }
             Job::Refresh { anyway } => {
                 if anyway {
                     self.tokens.refresh_now().await;
@@ -231,10 +238,16 @@ impl Shared {
             }
             Job::EndSession => {
                 self.tokens.end(ticket).await;
+                Answer::Ended
+            }
+            Job::EndOldSession => {
+                self.tokens.end_old(self.old_store.clone()).await;
                 return None;
             }
-            // Plans are the engine's: they are read as a screen reads.
-            Job::Socket(_) | Job::Plan { .. } | Job::PlanScratch { .. } => return None,
+            // Those have begun already. Plans are the engine's: they are read as a screen reads.
+            Job::SignIn | Job::Socket(_) | Job::Plan { .. } | Job::PlanScratch { .. } => {
+                return None;
+            }
             Job::ChangeSession {
                 change: what,
                 sign_in,

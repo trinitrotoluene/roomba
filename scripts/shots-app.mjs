@@ -42,6 +42,9 @@ const session = [
   // A folder of its own, so that nothing of an earlier run is there.
   "export HOME=$(mktemp -d); unset XDG_CONFIG_HOME XDG_DATA_HOME",
   `node scripts/fake-api.mjs ${PORT} & api=$!`,
+  // The program opens the page of the sign-in with this. The player approves it at once.
+  `mkdir $HOME/bin; printf "#!/bin/sh\\nexec node ${join(root, "scripts/fake-api/approve.mjs")} \\"\\$1\\"\\n" > $HOME/bin/xdg-open`,
+  "chmod +x $HOME/bin/xdg-open; export PATH=$HOME/bin:$PATH",
   "sleep 1",
   `RUMTERM_API_URL=http://localhost:${PORT} "${app}" --always-show & first=$!`,
   // Settings opens by itself, on the page with the button to sign in.

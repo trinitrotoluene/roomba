@@ -36,7 +36,7 @@ pub struct AuthAnswer {
 
 #[derive(Deserialize)]
 pub struct ExchangeData {
-    #[serde(rename = "exchangeAuthCode")]
+    #[serde(rename = "exchangeOverlayCode")]
     pub answer: Option<AuthAnswer>,
 }
 

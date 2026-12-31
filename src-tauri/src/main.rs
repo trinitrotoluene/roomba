@@ -23,7 +23,6 @@ mod move_keys;
 mod pages;
 mod platform;
 mod screens;
-mod signin;
 mod startup;
 mod tray;
 mod updates;
@@ -201,7 +200,6 @@ fn setup(app: &mut App, args: Args, shown: Shown) -> Result<(), Box<dyn std::err
     tracing::info!(always_show = args.always_show, "started");
     let hotkeys = hotkeys::usable(&settings.hotkeys);
 
-    let endpoints = Endpoints::new()?;
     let store = credentials::store();
     // Asked before any window is there, so that settings can open by itself when nobody is signed in.
     let stored = stored_session(&*store);
@@ -218,13 +216,13 @@ fn setup(app: &mut App, args: Args, shown: Shown) -> Result<(), Box<dyn std::err
         hotkeys: hotkeys.clone(),
         log_folder: logging::shown_folder(app.handle())?,
         paths,
-        endpoints: endpoints.clone(),
+        endpoints: Endpoints::new()?,
         store,
+        old_store: credentials::old_store(),
         stored,
         updater,
     })?;
     app.manage(handle.clone());
-    app.manage(endpoints);
     let watch = {
         let view = handle.overlay.borrow();
         GameWatch::new(view.place, view.look.size)

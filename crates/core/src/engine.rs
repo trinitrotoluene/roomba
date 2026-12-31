@@ -39,6 +39,8 @@ pub struct Options {
     pub paths: Paths,
     pub endpoints: Endpoints,
     pub store: Arc<dyn TokenStore>,
+    /// Where versions before 0.9.5 kept their session. It is ended, and never used.
+    pub old_store: Arc<dyn TokenStore>,
     /// The refresh token of the last run's session.
     pub stored: Option<Secret>,
     /// None: this program was built without a key, and can't update itself.
@@ -144,6 +146,7 @@ impl Engine {
             options.paths,
             options.endpoints,
             options.store,
+            options.old_store,
             stored,
             options.updater,
             answers_go_to.clone(),
@@ -351,6 +354,7 @@ mod tests {
             },
             endpoints: Endpoints::new().unwrap(),
             store: Arc::new(MemoryStore::default()),
+            old_store: Arc::new(MemoryStore::default()),
             stored: Some(Secret::new(String::new())),
             updater: None,
         };

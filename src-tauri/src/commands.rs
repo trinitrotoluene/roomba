@@ -21,7 +21,7 @@ use crate::bridge::{self, Message};
 use crate::game::{Followed, GameWatch};
 use crate::logging::{self, Few};
 use crate::lookup::{self, Why};
-use crate::{hotkeys, interact, pages, screens, signin, startup};
+use crate::{hotkeys, interact, pages, screens, startup};
 
 /// For each start: a page that fails over and over must not fill the log.
 const PROBLEMS_LOGGED: u32 = 20;
@@ -320,11 +320,19 @@ pub async fn read(
     engine.read(&name, variables).await
 }
 
+/// Has the player approve a sign-in in the browser, or opens the same page again. How it goes is in settings' view.
 #[tauri::command]
-pub fn sign_in(app: AppHandle) {
-    signin::open(&app);
+pub async fn sign_in(engine: State<'_, EngineHandle>) -> Result<(), UiError> {
+    let Some(link) = engine.command(|reply| Command::SignIn { reply }).await? else {
+        return Ok(());
+    };
+    // It may take a while to start a browser.
+    let opened = tauri::async_runtime::spawn_blocking(move || open_page(&link)).await;
+    engine.tell(Input::BrowserOpened(opened.unwrap_or(false)));
+    Ok(())
 }
 
+/// Also cancels a sign-in.
 #[tauri::command]
 pub async fn sign_out(engine: State<'_, EngineHandle>) -> Result<(), UiError> {
     engine.command(|reply| Command::SignOut { reply }).await
@@ -491,6 +499,10 @@ fn open_page(link: &Link) -> bool {
         return false;
     };
     tauri_plugin_opener::open_url(page.as_str(), None::<&str>)
-        .inspect_err(|error| tracing::warn!(%error, "could not open the browser"))
+        .inspect_err(|error| {
+            // Elsewhere its words hold the address, and that of a sign-in is not for the log.
+            let error = cfg!(windows).then(|| error.to_string());
+            tracing::warn!(error, "could not open the browser");
+        })
         .is_ok()
 }

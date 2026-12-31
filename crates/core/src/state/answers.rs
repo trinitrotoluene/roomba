@@ -1,11 +1,12 @@
 //! What the jobs found, and what the socket tells.
 
-use super::{SignInState, Started, State};
+use super::{SignInState, Started, State, answer};
 use crate::catalogue::CatalogueRead;
 use crate::cut;
 use crate::data::{OwnOrders, Reading, SiteAlert, Trade};
 use crate::input::{Answer, Auth, SocketEvent};
 use crate::jobs::{Failure, Job, SocketJob, Ticket};
+use crate::links::Link;
 use crate::notices::Wanted;
 use crate::polls;
 use crate::session::Change;
@@ -29,6 +30,7 @@ impl State {
                     self.auth(auth);
                 }
             }
+            Answer::Ended => self.ended(ticket),
             Answer::SessionChanged(result) => self.session_changed(ticket, result, now),
             Answer::Running(answer) => self.running(ticket, answer, now),
             Answer::Reading(answer) => self.reading(ticket, answer, now),
@@ -138,6 +140,15 @@ impl State {
 
     fn auth(&mut self, auth: Auth) {
         match auth {
+            Auth::Waits(at) => {
+                if let SignInState::Approving { page, opens, .. } = &mut self.sign_in {
+                    if let Some(reply) = opens.take() {
+                        answer(reply, Ok(Some(Link::SignIn(at.clone()))));
+                    }
+                    *page = Some(at);
+                }
+            }
+            Auth::Exchanging => self.sign_in = SignInState::SigningIn,
             Auth::SignedIn {
                 account,
                 saved,

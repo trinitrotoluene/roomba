@@ -156,6 +156,13 @@
   user-select: all;
 }
 
+/* All of it, in as many lines as it needs: one click selects it. */
+.address {
+  flex-basis: 100%;
+  word-break: break-all;
+  user-select: all;
+}
+
 .path span {
   display: inline-block;
   overflow: hidden;

@@ -308,11 +308,13 @@ pub enum AccountView {
         /// Why, if the player didn't ask for it.
         reason: Option<String>,
     },
-    SigningIn {
-        /// False while the sign-in window is open, true while its code is being exchanged: another
-        /// sign-in then has to wait.
-        exchanging: bool,
+    /// The player has to approve the sign-in in the browser.
+    Approving {
+        /// The page to open by hand, as no browser could be opened.
+        address: Option<String>,
     },
+    /// The player has. The server is asked for the session.
+    SigningIn,
     SignedIn {
         /// None until the site has told us.
         name: Option<String>,

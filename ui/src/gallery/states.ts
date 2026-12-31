@@ -162,16 +162,25 @@ const states: Record<string, SettingsView> = {
     section: "account",
     account: { state: "signedOut", reason: "You've been signed out. Sign in again." },
   },
-  "signing-in": {
+  approving: {
     ...settings,
     section: "account",
-    account: { state: "signingIn", exchanging: false },
+    account: { state: "approving", address: null },
   },
-  "signing-in-exchanging": {
+  "approving-no-browser": {
     ...settings,
     section: "account",
-    account: { state: "signingIn", exchanging: true },
+    account: {
+      state: "approving",
+      address: `https://rumbagh.app/overlay/sign-in#${"4f2a91c07be35d68".repeat(4)}.49731`,
+    },
   },
+  "not-approved-in-time": {
+    ...settings,
+    section: "account",
+    account: { state: "signedOut", reason: "You didn't approve it within 15 minutes." },
+  },
+  "signing-in": { ...settings, section: "account", account: { state: "signingIn" } },
   about: { ...settings, section: "about", game: inFront("exclusive") },
   "about-local": {
     ...settings,

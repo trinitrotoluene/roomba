@@ -4,6 +4,9 @@
 use serde::Deserialize;
 use url::Url;
 
+#[cfg(debug_assertions)]
+use crate::api::Endpoints;
+use crate::auth::SignInPage;
 use crate::catalogue::{is_cargo, number};
 
 const SITE: &str = "https://rumbagh.app";
@@ -37,6 +40,9 @@ pub enum Link {
     /// The page of the newest release.
     #[serde(skip_deserializing)]
     Release,
+    /// Where the player approves a sign-in.
+    #[serde(skip_deserializing)]
+    SignIn(SignInPage),
 }
 
 /// What settings links to.
@@ -88,6 +94,7 @@ impl Link {
             Self::Notifications => Some(format!("{SITE}/notifications")),
             Self::Site => Some(format!("{SITE}/")),
             Self::Release => Some(RELEASE.to_owned()),
+            Self::SignIn(page) => Some(page.address()),
             Self::Commit(hash) => is_commit(hash).then(|| format!("{REPOSITORY}/commit/{hash}")),
         }
     }
@@ -150,9 +157,21 @@ fn is_commit(hash: &str) -> bool {
 /// The address as it may be given to Windows, which would also start a program or open a file by one. Returns None
 /// unless it is a page of the site, of one commit of ours, or of our newest release.
 pub fn page_to_open(address: &str) -> Option<Url> {
+    #[cfg(debug_assertions)]
+    if let Some(page) = page_of_fake_api(address) {
+        return Some(page);
+    }
     page_of_site(address)
         .or_else(|| page_of_commit(address))
         .or_else(|| (address == RELEASE).then(|| Url::parse(address).ok())?)
+}
+
+/// `pnpm fake-api` has a page of its own to approve a sign-in, and only a build for development knows of it.
+#[cfg(debug_assertions)]
+fn page_of_fake_api(address: &str) -> Option<Url> {
+    let site = Endpoints::new().ok().filter(|it| it.is_local)?.site;
+    let url = Url::parse(address).ok()?;
+    (url.origin() == site.origin()).then_some(url)
 }
 
 fn page_of_commit(address: &str) -> Option<Url> {

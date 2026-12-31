@@ -15,7 +15,7 @@ macro_rules! documents {
 }
 
 documents! {
-    EXCHANGE = "ExchangeAuthCode";
+    EXCHANGE = "ExchangeOverlayCode";
     REFRESH = "RefreshAccessToken";
     END = "EndSession";
     LINKED_ACCOUNTS = "GetMyLinkedAccounts";

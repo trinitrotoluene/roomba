@@ -200,11 +200,19 @@ const LOCKS = {
     HOST: "968effb646ef",
     REPOSITORY: "6ceaa70b99b0",
     RELEASE: "6f792c4c86b4",
-    page_to_open: "801931351c59",
+    page_to_open: "7c0adf8eb391",
+    page_of_fake_api: "0d579712013e",
     page_of_commit: "a7529584bf19",
     page_of_site: "d598b65f72ef",
     is_commit: "a99823a1bc17",
   },
+  // Only a page of the site can bring the code of a sign-in, and the browser goes only to the site.
+  "crates/core/src/auth/request.rs": {
+    parse: "44f1f8135113",
+    headers: "b19627f5ab10",
+    is_plain: "82c5eb7182ec",
+  },
+  "crates/core/src/auth/page.rs": { end_of: "972d1bff0a8e", page_of: "b342adf12c2c" },
   "src-tauri/src/main.rs": { main: "cf5ed3728c08" },
   "src-tauri/src/app_windows.rs": {
     builder: "2918a284df2a",
@@ -219,13 +227,6 @@ const LOCKS = {
     bundled: "149e1c93ea64",
     is_our_page: "7600fb798bf5",
     load: "107e04cbe06e",
-  },
-  "src-tauri/src/signin.rs": {
-    create: "a7f3754b27da",
-    go_if_locked: "84eb1435f4c3",
-    lock: "14025cd6ef28",
-    SITE: "8885c31cbdd6",
-    step: "5e272c194447",
   },
   // A hostile pack is gone once the site has another.
   "src-tauri/src/pages.rs": {
@@ -243,7 +244,7 @@ const LOCKS = {
     load: "5915b08110fe",
   },
   "crates/core/src/screens/fetch.rs": { SITE: "6a9e9b7c2d71" },
-  "src-tauri/src/commands.rs": { open_link: "3b803a181ec2", open_page: "b1ac7a1268fb" },
+  "src-tauri/src/commands.rs": { open_link: "3b803a181ec2", open_page: "1633c1fbb9c0" },
   "src-tauri/src/updates.rs": {
     KEY: "119a8e070698",
     key: "dd99c2a60893",
@@ -273,7 +274,9 @@ for (const [path, functions] of Object.entries(LOCKS)) {
   for (const [name, known] of Object.entries(functions)) {
     const body = `fn ${name}\\b[^]*?^}|const ${name}: &str = r#"[^]*?"#;|const ${name}\\b[^;]*;`;
     const found = [
-      ...code.matchAll(new RegExp(`^(?:pub(?:\\(crate\\))? )?(?:async )?(?:${body})`, "gm")),
+      ...code.matchAll(
+        new RegExp(`^(?:pub(?:\\((?:crate|super)\\))? )?(?:async )?(?:${body})`, "gm"),
+      ),
     ];
     const text = found.map(([body]) => body.replace(/\s+/g, "").replace(/,(?=[)}\]>])/g, ""));
     const number = createHash("sha256").update(text.join("\n")).digest("hex").slice(0, 12);
@@ -286,8 +289,12 @@ for (const [path, functions] of Object.entries(LOCKS)) {
 }
 
 // A window that isn't built by one of those would have no lock.
-const TESTS = ["src-tauri/src/lock_test.rs", "src-tauri/src/updates/tests.rs"];
-const BUILD = { "src-tauri/src/app_windows.rs": 1, "src-tauri/src/signin.rs": 1 };
+const TESTS = [
+  "src-tauri/src/lock_test.rs",
+  "src-tauri/src/lock_test/remote.rs",
+  "src-tauri/src/updates/tests.rs",
+];
+const BUILD = { "src-tauri/src/app_windows.rs": 1 };
 for (const path of await filesBelow("src-tauri/src")) {
   if (!path.endsWith(".rs") || TESTS.includes(path)) continue;
   const code = withoutComments(await read(path));

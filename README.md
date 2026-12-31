@@ -47,8 +47,8 @@ Your mouse clicks go through the overlay to the game. Press **F7** to open the s
 on the overlay, for example to move it. Press F8 again to go back to the game. Press **F9** to hide the overlay or to show it
 again.
 
-You need a RumTerm account. Open **Settings** from the menu of the tray icon, then sign in under **Account**. After the first
-sign-in, **Settings** shows the page **Keys**, where you can choose other keys. The overlay and its keys work only while the
+You need a RumTerm account. Open **Settings** from the menu of the tray icon, then click **Sign in** under **Account**. Your
+browser opens a page of RumTerm: click **Approve** there. After the first sign-in, **Settings** shows the page **Keys**, where you can choose other keys. The overlay and its keys work only while the
 game is in front.
 
 ## What it can and cannot do
@@ -57,7 +57,8 @@ game is in front.
   nothing else to the game. It does not read its memory or files, put code into it, send input to it or capture the screen.
 - **Your PC**: it keeps its settings, copies of the item list and of the screens, and the files of WebView2. Your sign-in is
   in Windows Credential Manager. It writes a log only if you turn that on, and it sends the log to nobody.
-- **The network**: it connects to RumTerm, to the login page, and to GitHub for new versions. RumTerm gets the text that you
+- **The network**: it connects to RumTerm, and to GitHub for new versions. While you sign in, it also waits for an answer from
+  your browser, on your PC only. RumTerm gets the text that you
   type in the search window, and the items and amounts of the craft plans that you make there. The program has no telemetry of its own. Microsoft's WebView2 can send diagnostic data to Microsoft.
 - **Your RumTerm account**: it reads your data. It can start or end a gathering session only while you use the overlay with F8. It
   can make craft plans, and change or delete the craft plans that it made.

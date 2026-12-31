@@ -41,7 +41,7 @@ pub use api::Endpoints;
 pub use backend::Paths;
 pub use engine::{Engine, EngineHandle, Options};
 pub use game::{GameMode, GameState};
-pub use input::{Command, HotkeyStates, Input, Origin, Seen, SettingsEvent, SignInEvent};
+pub use input::{Command, HotkeyStates, Input, Origin, Seen, SettingsEvent};
 pub use links::{AboutLink, Link, Page, PageKind, is_slug, page_to_open};
 pub use moving::{Area, OVERLAY_SIZE, Place, Shape, Sight, Stage};
 pub use parts::PartChoice;

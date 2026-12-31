@@ -2,11 +2,13 @@
 //!
 //! Never add the menu library's ready-made Copy or Paste items: they synthesise input.
 
+use std::time::Duration;
+
 use rumterm_core::view::{SettingsView, overlay::OverlayView};
-use rumterm_core::{Input, Origin, SettingsEvent};
+use rumterm_core::{Command, EngineHandle, Input, Origin, SettingsEvent};
 use tauri::menu::{CheckMenuItem, Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, Wry};
+use tauri::{AppHandle, Manager, Wry};
 use tokio::sync::watch;
 
 use crate::{app_windows, ending, interact, platform};
@@ -15,6 +17,9 @@ const UPDATE: &str = "update";
 const SETTINGS: &str = "settings";
 const HIDE: &str = "hide";
 const QUIT: &str = "quit";
+
+/// The player waits for it. Most often there is nothing to wait for.
+const LEAVES_WITHIN: Duration = Duration::from_secs(4);
 
 pub fn create(
     app: &AppHandle,
@@ -45,10 +50,7 @@ pub fn create(
                 Ok(hidden) => interact::set_hidden(app, hidden),
                 Err(error) => tracing::warn!(%error, "could not read the tray's tick"),
             },
-            QUIT => {
-                ending::expected();
-                app.exit(0);
-            }
+            QUIT => leave(app),
             _ => {}
         });
     if let Some(icon) = platform::tray_icon(app) {
@@ -56,6 +58,20 @@ pub fn create(
     }
     tray.build(app)?;
     Ok(())
+}
+
+/// A sign-in that is under way ends first, or the server might keep a session that nobody has.
+fn leave(app: &AppHandle) {
+    ending::expected();
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let engine = app.state::<EngineHandle>().inner().clone();
+        let left = engine.command(|reply| Command::Leave { reply });
+        if tokio::time::timeout(LEAVES_WITHIN, left).await.is_err() {
+            tracing::warn!("a session on the server may not have ended");
+        }
+        app.exit(0);
+    });
 }
 
 /// The item is there only while there is an update.

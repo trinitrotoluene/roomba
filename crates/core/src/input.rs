@@ -4,7 +4,7 @@ use serde::Deserialize;
 use serde_json::Value;
 use tokio::sync::oneshot;
 
-use crate::auth::Secret;
+use crate::auth::SignInPage;
 use crate::catalogue::CatalogueRead;
 use crate::data::{
     Account, Growing, OwnOrders, PassiveCrafts, PlanTold, Progress, Reading, SiteAlert, Stamina,
@@ -12,6 +12,7 @@ use crate::data::{
 };
 use crate::game::GameState;
 use crate::jobs::{Failure, Ticket};
+use crate::links::Link;
 use crate::plan::change::{Done, NotChanged};
 use crate::plan::{PlanRead, Wish};
 use crate::reads::ReadFailure;
@@ -51,7 +52,8 @@ pub enum Input {
     Settings(SettingsEvent),
     /// Whether Windows starts the program, as Windows itself has it.
     StartsWithWindows(bool),
-    SignIn(SignInEvent),
+    /// Whether the browser could be opened for the sign-in.
+    BrowserOpened(bool),
     /// Whether the log could be written, told when that changes.
     LogWritable(bool),
     /// The player clicked "Start" for a gathering session. How it goes is in the view.
@@ -83,7 +85,16 @@ pub enum Command {
     Items {
         reply: ItemsReply,
     },
+    /// The answer is the page to open in the browser, or none if there is nothing to open: why is in the view.
+    SignIn {
+        reply: LinkReply,
+    },
+    /// Also cancels a sign-in.
     SignOut {
+        reply: Reply,
+    },
+    /// The program is about to end. The answer comes once no session is left that nobody has.
+    Leave {
         reply: Reply,
     },
     SaveSettings {
@@ -130,19 +141,8 @@ pub struct HotkeyStates {
 
 pub type Reply = oneshot::Sender<Result<(), UiError>>;
 pub type PlanReply = oneshot::Sender<Result<String, UiError>>;
+pub type LinkReply = oneshot::Sender<Result<Option<Link>, UiError>>;
 pub type ItemsReply = oneshot::Sender<Result<Vec<CatalogueItem>, ReadFailure>>;
-
-/// What happened in the sign-in window.
-pub enum SignInEvent {
-    Opened,
-    /// By the player, before it was done.
-    Closed,
-    Failed,
-    /// The web view is too old to be locked.
-    Outdated,
-    /// The code that can be exchanged for a session, once.
-    Code(Secret),
-}
 
 pub enum SettingsEvent {
     Opened,
@@ -162,6 +162,8 @@ pub enum Origin {
 
 pub enum Answer {
     Auth(Auth),
+    /// The session or the sign-in with that ticket is over, on the server too if it could be told.
+    Ended,
     Accounts(Result<Vec<Account>, Failure>),
     /// How starting or ending the gathering session went.
     SessionChanged(Result<(), FailureReason>),
@@ -186,6 +188,10 @@ pub enum Answer {
 
 /// News of the session that began with this ticket.
 pub enum Auth {
+    /// The browser is to open this page, and the player to approve it there.
+    Waits(SignInPage),
+    /// The player has. The server is asked for the session.
+    Exchanging,
     /// Signed in, or its token was renewed.
     SignedIn {
         account: Account,
@@ -249,7 +255,7 @@ impl Input {
             Self::Hotkeys(_) => "hotkeys",
             Self::Settings(_) => "settings",
             Self::StartsWithWindows(_) => "starts with Windows",
-            Self::SignIn(_) => "sign-in",
+            Self::BrowserOpened(_) => "browser opened",
             Self::LogWritable(_) => "log",
             Self::StartSession { .. } => "start",
             Self::EndSession => "end",
@@ -258,6 +264,7 @@ impl Input {
             Self::DismissNotices(_) => "dismiss notices",
             Self::Answer(_, answer) => match answer {
                 Answer::Auth(_) => "auth",
+                Answer::Ended => "ended",
                 Answer::Accounts(_) => "accounts",
                 Answer::SessionChanged(_) => "session changed",
                 Answer::Running(_) => "running",

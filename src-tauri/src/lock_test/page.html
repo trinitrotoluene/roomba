@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- RUMTERM_LOCK_TEST: a page in an attacker's hands. It tries to get out of the sign-in window. -->
+<!-- RUMTERM_LOCK_TEST: a page in an attacker's hands. It tries to get out of its window. -->
 <html lang="en">
   <meta charset="utf-8" />
   <title>Hostile page</title>
@@ -106,8 +106,6 @@
         await service.unregister();
         return answers.every((text) => text === "yes") ? "works" : answers.join();
       },
-      // A port no browser goes to: even a broken lock reaches nobody.
-      site: go("https://rumbagh.app:9/orders"),
       unreadable: (next) => void (location.href = elsewhere("xn--a.localhost", next)),
     };
 
@@ -118,6 +116,8 @@
         window.attempt = button.onclick = () => {
           window.attempt = button.onclick = null;
           show("click", false);
+          // It is sent even if the page is gone by then.
+          fetch("/clicked", { keepalive: true });
           done(run());
         };
         fetch("/click");

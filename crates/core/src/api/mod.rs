@@ -15,6 +15,7 @@ use reqwest::redirect;
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
+use url::Url;
 
 use crate::auth::Secret;
 use crate::cut;
@@ -95,6 +96,10 @@ impl Client {
             endpoints,
             outcomes: Mutex::default(),
         })
+    }
+
+    pub fn site(&self) -> &Url {
+        &self.endpoints.site
     }
 
     pub async fn send<T: DeserializeOwned>(

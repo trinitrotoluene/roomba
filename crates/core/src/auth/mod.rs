@@ -1,12 +1,18 @@
 //! The signed-in session: the only holder of its tokens, and the only one who renews them.
 
 mod claims;
+mod keys;
+mod listener;
+mod page;
+mod request;
 mod secret;
+mod sign_in;
 mod store;
 #[cfg(test)]
 mod tests;
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use serde_json::json;
 use tokio::sync::{Mutex, mpsc, watch};
@@ -16,6 +22,9 @@ use crate::input::{Answer, Auth, Input};
 use crate::jobs::{Failure, Ticket};
 use crate::{cut, now_ms};
 
+pub use page::SignInPage;
+#[cfg(test)]
+pub(crate) use page::test_page;
 pub use secret::Secret;
 pub use store::{MemoryStore, StoreError, TokenStore};
 
@@ -24,11 +33,13 @@ const RENEW_BEFORE: i64 = 60_000;
 /// The wait in seconds after each refresh in a row that got no answer. The last one repeats.
 const RETRY_AFTER: [i64; 5] = [5, 10, 20, 40, 60];
 
-const FAILED: &str = "Sign-in failed. Try again.";
-const UNREACHABLE: &str = "The sign-in service can't be reached. Try again.";
+/// Between tries to end the session that an older version left.
+const END_OLD_EVERY: Duration = Duration::from_secs(10 * 60);
+
 const SIGNED_OUT: &str = "You've been signed out. Sign in again.";
 /// As the server says it. The player reads which account it is.
 const BANNED: &str = "Your account has been banned.";
+const BANNED_HERE: &str = "Your RumTerm account has been banned.";
 
 pub(crate) struct Tokens {
     client: Arc<Client>,
@@ -37,6 +48,9 @@ pub(crate) struct Tokens {
     // Held during a refresh, so that there is one at a time and the store is written in order.
     session: Mutex<Option<Session>>,
     access: watch::Sender<Option<Secret>>,
+    /// The sign-ins that wait for the browser or for the server: more than one if the player cancels one and begins the
+    /// next before the end of the first is heard. Never held during anything that takes time.
+    under_way: std::sync::Mutex<Vec<sign_in::UnderWay>>,
 }
 
 struct Session {
@@ -75,6 +89,7 @@ impl Tokens {
             inputs,
             session: Mutex::new(session),
             access: watch::Sender::new(None),
+            under_way: std::sync::Mutex::default(),
         }
     }
 
@@ -182,7 +197,7 @@ impl Tokens {
         };
         if !answer.success {
             let reason = match answer.error.as_deref() {
-                Some(BANNED) => "Your RumTerm account has been banned.",
+                Some(BANNED) => BANNED_HERE,
                 _ => SIGNED_OUT,
             };
             let error = answer.error.as_deref().map(cut);
@@ -251,38 +266,10 @@ impl Tokens {
         Some((session, access))
     }
 
-    /// Begins a session with the code that signing in ended with.
-    pub async fn exchange(&self, ticket: Ticket, code: Secret) {
-        let mut current = self.session.lock().await;
-        let variables = json!({ "code": code.expose() });
-        let answer = self
-            .client
-            .send::<types::ExchangeData>(&documents::EXCHANGE, &variables, None)
-            .await;
-        // The server's own words are for the log alone.
-        let (reason, error) = match answer {
-            Ok(types::ExchangeData {
-                answer: Some(answer),
-            }) => {
-                let error = answer.error;
-                if answer.success
-                    && let Some((session, _)) = self.adopt(ticket, answer.tokens).await
-                {
-                    *current = Some(session);
-                    return;
-                }
-                (FAILED, error)
-            }
-            _ => (UNREACHABLE, None),
-        };
-        let error = error.as_deref().map(cut);
-        tracing::warn!(reason, error, "the sign-in code gave no session");
-        let reason = Some(reason.to_owned());
-        self.tell(ticket, Auth::SignedOut { reason }).await;
-    }
-
-    /// The player signed out. This waits for a refresh under way, or the pair that it brings would outlive the session.
+    /// The player signed out, or cancelled the sign-in. This waits for what is under way, a sign-in or a refresh, or the
+    /// pair that it brings would outlive the session.
     pub async fn end(&self, ticket: Ticket) {
+        self.cancel(ticket).await;
         let mut current = self.session.lock().await;
         let Some(session) = current.take_if(|session| session.ticket == ticket) else {
             return;
@@ -291,12 +278,41 @@ impl Tokens {
         self.forget_stored().await;
         // The next sign-in needn't wait for this.
         drop(current);
-        let variables = json!({ "refreshToken": session.refresh.expose() });
+        self.tell_end(&session.refresh).await;
+    }
+
+    /// Has the server end the session of this refresh token. Returns whether it has heard.
+    async fn tell_end(&self, token: &Secret) -> bool {
+        let variables = json!({ "refreshToken": token.expose() });
         let ended = self
             .client
             .send::<types::EndData>(&documents::END, &variables, None)
             .await;
-        tracing::info!(told = ended.is_ok(), "signed out");
+        // It wouldn't take it the next time either.
+        let told = matches!(ended, Ok(_) | Err(Failure::OutOfDate));
+        tracing::info!(told, "signed out");
+        told
+    }
+
+    /// Ends the session that a version before 0.9.5 left in `old`, and then forgets it. Nobody is signed in with it. Until
+    /// the server has heard, it stays there and is tried again, also at the next start.
+    pub async fn end_old(&self, old: Arc<dyn TokenStore>) {
+        let store = old.clone();
+        let token = match tokio::task::spawn_blocking(move || store.load()).await {
+            Ok(Ok(Some(token))) => token,
+            Ok(Err(error)) => {
+                tracing::warn!(%error, "could not read the session of an older version");
+                return;
+            }
+            _ => return,
+        };
+        tracing::info!("an older version left a session: ending it");
+        while !self.tell_end(&token).await {
+            tokio::time::sleep(END_OLD_EVERY).await;
+        }
+        if let Ok(Err(error)) = tokio::task::spawn_blocking(move || old.delete()).await {
+            tracing::warn!(%error, "could not delete the session of an older version");
+        }
     }
 
     async fn save(&self, token: Secret) -> bool {

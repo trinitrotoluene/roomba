@@ -1,6 +1,5 @@
 //! What the engine has done outside itself, as it never waits: requests, the socket and files.
 
-use crate::auth::Secret;
 use crate::plan::Wish;
 use crate::session::Change;
 use crate::settings::Settings;
@@ -11,16 +10,17 @@ use serde_json::Value;
 /// Something to do outside the engine.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Job {
-    Exchange {
-        code: Secret,
-    },
+    /// Have the player approve a sign-in in the browser.
+    SignIn,
     /// Renew the session's token, if it is time.
     Refresh {
         /// The clock was changed, so that nobody can say whether it is.
         anyway: bool,
     },
-    /// Sign out of the session that began with this ticket.
+    /// Sign out of the session that began with this ticket, or end the sign-in while it is under way.
     EndSession,
+    /// End the session that an older version left.
+    EndOldSession,
     Socket(SocketJob),
     /// Start or end the gathering session.
     ChangeSession {
