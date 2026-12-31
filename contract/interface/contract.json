@@ -28,7 +28,7 @@
     "CreateSavedCraftPlan": "d9bd09288a8f3472632f292cdabbdfbf724e0a11c5ba09f6d548f30efc59896e",
     "DeleteSavedCraftPlan": "b27155c6a8ea5823df112d7cbc66d356435d44837c4cccdb8825fa3dbf65ad86",
     "EndSession": "cb6583cdb9d4f5c854c11ad50ea2ce56c9daaa29475aecd7c679c0bec9fa2b69",
-    "ExchangeAuthCode": "c058f8e3c6acd4a3fc625172f068c3fd856b4ae34bd57de55d6057f65d797949",
+    "ExchangeOverlayCode": "94559d2b5f3b609f55f5fb3ce4314b3220694faefe7e0f9d1a4766e95195d1b6",
     "GetMyAlertEvents": "971f5ada3fce9d82635cd84d95c6753ebd126dc40dfad587baa844160ba7271b",
     "GetMyBuyOrders": "34900e6aeb309f98967e1a3448ee69753a4ccc038bb8c0e705f283dcbbc97e6f",
     "GetMyGathering": "3a9fe94f6458553f5260aac2cfcd41e60c0f5fcf314df3b0dd298875879d6cdb",

@@ -4,12 +4,11 @@ export type AccountView = { "state": "signedOut",
 /**
  * Why, if the player didn't ask for it.
  */
-reason: string | null, } | { "state": "signingIn", 
+reason: string | null, } | { "state": "approving", 
 /**
- * False while the sign-in window is open, true while its code is being exchanged: another
- * sign-in then has to wait.
+ * The page to open by hand, as no browser could be opened.
  */
-exchanging: boolean, } | { "state": "signedIn", 
+address: string | null, } | { "state": "signingIn" } | { "state": "signedIn", 
 /**
  * None until the site has told us.
  */

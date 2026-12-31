@@ -68,7 +68,7 @@ impl FakeApi {
         let client = Client::new(Endpoints {
             graphql: self.address.clone(),
             socket: self.address.clone(),
-            login: self.address.clone(),
+            site: self.address.clone(),
             icon_index: self.address.clone(),
             is_local: true,
         });

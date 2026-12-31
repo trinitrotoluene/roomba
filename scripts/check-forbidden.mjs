@@ -30,6 +30,15 @@ const FORBIDDEN = [
   // What a compromised site would need of us to run something.
   [/\bprocess::Command\b|\bCommand::new\b/, "starts another program"],
   [/\b(ShellExecute(Ex)?|CreateProcess\w*|WinExec)[AW]?\b/, "starts another program"],
+  [
+    /\bopen::/,
+    "starts whatever Windows has for an address or a file: only `open_page` in commands.rs may, by the plugin",
+  ],
+  [
+    /\b(TcpListener|TcpSocket|UdpSocket|UnixListener|NamedPipeServer|ServerOptions)\b/,
+    "lets others reach the program: only the listener of a sign-in may, on 127.0.0.1",
+    "tests may",
+  ],
   [/\b(LoadLibrary\w*|LoadPackagedLibrary|LdrLoadDll|libloading)\b/, "loads a library"],
   [/\bWin32_System_LibraryLoader\b/, "gives access to loading libraries"],
   [
@@ -70,6 +79,10 @@ const EXCEPT = {
   "src-tauri/src/platform/stub.rs": /set_focus/,
   // Only in the lock test, which is never released (scripts/check-release.mjs).
   "src-tauri/src/platform/lock_test.rs": /LoadLibraryW|CallDevToolsProtocolMethod/,
+  "src-tauri/src/lock_test.rs": /^(TcpListener|UdpSocket)$/,
+  "src-tauri/src/lock_test/trap.rs": /^TcpListener$/,
+  // Only for tests.
+  "crates/core/src/api/fake.rs": /^TcpListener$/,
 };
 
 // Whole lines, each allowed once.
@@ -91,6 +104,12 @@ const FINE = {
     "    tauri_plugin_updater::Builder::new().pubkey(key).build()",
     "        .and_then(UpdaterBuilder::build)",
     "        let done = update.install(file).map_err(|error| error.to_string());",
+  ],
+  // The one that waits for the browser, only during a sign-in. On 127.0.0.1: no other computer can reach it.
+  "crates/core/src/auth/listener.rs": [
+    "use tokio::net::{TcpListener, TcpStream};",
+    "    socket: TcpListener,",
+    "        let socket = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await?;",
   ],
   // The core asks the shell for it.
   "crates/core/src/backend.rs": [
@@ -125,6 +144,14 @@ const DEVTOOLS = [
   }
 }
 
+/** The lines between which they are. */
+function testsIn(lines) {
+  const start = lines.findIndex(
+    (line, index) => line === "mod tests {" && lines[index - 1] === "#[cfg(test)]",
+  );
+  return start === -1 ? [0, 0] : [start, lines.indexOf("}", start)];
+}
+
 const sources = [
   ...(await filesBelow("crates")),
   ...(await filesBelow("src-tauri")),
@@ -136,13 +163,16 @@ for (const path of [...sources, "Cargo.toml"]) {
   const code = path.endsWith(".toml") ? text.replace(/^\s*#.*$/gm, "") : withoutComments(text);
   const lines = code.split("\n");
   const fine = [...(FINE[path] ?? [])];
+  // Lines of a `mod tests` in the file of what it tests.
+  const [start, end] = testsIn(lines);
   lines.forEach((line, index) => {
     const allowed = fine.indexOf(line);
     if (allowed !== -1) {
       fine.splice(allowed, 1);
       return;
     }
-    for (const [pattern, why] of FORBIDDEN) {
+    for (const [pattern, why, testsMay] of FORBIDDEN) {
+      if (testsMay && index > start && index < end) continue;
       const found = pattern.exec(line);
       if (found && !EXCEPT[path]?.test(found[0])) {
         fail(`${path}:${index + 1}: ${found[0].trim()} ${why}.`);

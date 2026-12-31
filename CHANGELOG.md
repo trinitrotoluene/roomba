@@ -3,6 +3,12 @@
 <!-- The program shows the part about its own version in Settings, under About, as plain text: a heading that is the version alone, and
 one line for each thing. -->
 
+## Next
+
+- You now sign in with your own browser: click "Sign in", then "Approve" on the page that opens. If you are signed in to RumTerm there,
+  that is all
+- You have to sign in one more time after this update
+
 ## 0.9.4
 
 - What you gather now shows without a gathering session too: the worth, the items and your XP. It comes at your first gather, and goes

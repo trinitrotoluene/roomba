@@ -11,9 +11,9 @@ flowchart LR
     site["RumTerm: API, icons, screens"]
     github["GitHub: new versions"]
     subgraph program["RumTerm Overlay"]
-        shell["Shell: windows, keys, tray, sign-in<br/>(src-tauri/)"]
+        shell["Shell: windows, keys, tray<br/>(src-tauri/)"]
         ui["Pages: overlay, search window, Settings<br/>(ui/)"]
-        core["Core: rules, state, network<br/>(crates/core/)"]
+        core["Core: rules, state, network, sign-in<br/>(crates/core/)"]
     end
     game -- "where it is" --> shell
     shell -- "what happened" --> core
@@ -30,8 +30,8 @@ flowchart LR
 - **The screens** are the content of the overlay and of the search window. The site makes them. The program gets them while
   it runs, so the site can correct them without a new version of the program.
 
-There are four windows: the overlay, the search window, Settings and the sign-in window. Only the sign-in window shows pages
-from the internet. It cannot call the program.
+There are three windows: the overlay, the search window and Settings. None of them opens a page from the internet. You sign in
+with your own browser.
 
 ## What goes where
 
@@ -52,6 +52,15 @@ above that window, and takes the hotkeys. When you go to another program, it hid
 3. You open a result. The screen says which one, the program makes the address, and your browser opens the page.
 4. You press Esc or F7. The shell closes the search window and gives the keyboard back to the game.
 
+**You sign in:**
+
+1. The core makes a secret, and a number that it calculates from the secret. Nobody can calculate the secret from that number.
+2. The core starts to listen on your PC, where only programs on the same PC can connect. The shell opens a page of the site in
+   your browser. The address of the page contains the number, but not the secret.
+3. You click "Approve". The page sends a code to the program, through your browser.
+4. The core sends the code and the secret to the site, and gets the sign-in. The code has no value without the secret.
+5. The core stops listening when it gets the code. It also stops if you click "Cancel", or after 15 minutes.
+
 ## Why the program does not trust the screens
 
 Nobody signs the screens. The program checks that they arrived complete, but that does not show who made them. For this
@@ -66,16 +75,16 @@ If new screens do not work, the program goes back to the last ones that worked.
 
 ## Where to look in the code
 
-| Question                                         | Start here                                                                                                          |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Which checks keep the promises in SECURITY.md?   | [`check-forbidden.mjs`](../scripts/check-forbidden.mjs), [`check-locks.mjs`](../scripts/check-locks.mjs)            |
-| What does the program ask of Windows?            | [`src-tauri/src/platform/windows.rs`](../src-tauri/src/platform/windows.rs)                                         |
-| What does the program do first?                  | [`src-tauri/src/main.rs`](../src-tauri/src/main.rs)                                                                 |
-| How does it follow the game?                     | [`src-tauri/src/game.rs`](../src-tauri/src/game.rs)                                                                 |
-| What can a page make the program do?             | [`src-tauri/src/commands.rs`](../src-tauri/src/commands.rs), [`src-tauri/capabilities/`](../src-tauri/capabilities) |
-| How does it get and keep the screens?            | [`crates/core/src/screens/`](../crates/core/src/screens), [`src-tauri/src/screens.rs`](../src-tauri/src/screens.rs) |
-| What do the screens get from the program?        | [`contract/interface/`](../contract/interface)                                                                      |
-| What does it send to the site?                   | [`contract/`](../contract), [`crates/core/src/live/`](../crates/core/src/live)                                      |
-| How does the sign-in work, and where is it kept? | [`src-tauri/src/signin.rs`](../src-tauri/src/signin.rs), [`crates/core/src/auth/`](../crates/core/src/auth)         |
-| How does it update itself?                       | [`crates/core/src/updates/`](../crates/core/src/updates), [`src-tauri/src/updates.rs`](../src-tauri/src/updates.rs) |
-| What decides what you see?                       | [`crates/core/src/state/`](../crates/core/src/state), [`crates/core/src/view/`](../crates/core/src/view)            |
+| Question                                         | Start here                                                                                                            |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Which checks keep the promises in SECURITY.md?   | [`check-forbidden.mjs`](../scripts/check-forbidden.mjs), [`check-locks.mjs`](../scripts/check-locks.mjs)              |
+| What does the program ask of Windows?            | [`src-tauri/src/platform/windows.rs`](../src-tauri/src/platform/windows.rs)                                           |
+| What does the program do first?                  | [`src-tauri/src/main.rs`](../src-tauri/src/main.rs)                                                                   |
+| How does it follow the game?                     | [`src-tauri/src/game.rs`](../src-tauri/src/game.rs)                                                                   |
+| What can a page make the program do?             | [`src-tauri/src/commands.rs`](../src-tauri/src/commands.rs), [`src-tauri/capabilities/`](../src-tauri/capabilities)   |
+| How does it get and keep the screens?            | [`crates/core/src/screens/`](../crates/core/src/screens), [`src-tauri/src/screens.rs`](../src-tauri/src/screens.rs)   |
+| What do the screens get from the program?        | [`contract/interface/`](../contract/interface)                                                                        |
+| What does it send to the site?                   | [`contract/`](../contract), [`crates/core/src/live/`](../crates/core/src/live)                                        |
+| How does the sign-in work, and where is it kept? | [`crates/core/src/auth/`](../crates/core/src/auth), [`src-tauri/src/credentials.rs`](../src-tauri/src/credentials.rs) |
+| How does it update itself?                       | [`crates/core/src/updates/`](../crates/core/src/updates), [`src-tauri/src/updates.rs`](../src-tauri/src/updates.rs)   |
+| What decides what you see?                       | [`crates/core/src/state/`](../crates/core/src/state), [`crates/core/src/view/`](../crates/core/src/view)              |

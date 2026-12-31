@@ -11,8 +11,8 @@ use crate::jobs::Failure;
 use crate::view::overlay::CrafterView;
 use crate::view::overlay::OverlayView;
 use crate::view::{
-    CardKind, FailureReason, HotkeysView, Movement, OptionsView, PlanState, Rarity, SessionState,
-    SessionView, SoundOptions,
+    AccountView, CardKind, FailureReason, HotkeysView, Movement, OptionsView, PlanState, Rarity,
+    SessionState, SessionView, SoundOptions,
 };
 
 /// Any time will do.
@@ -61,8 +61,8 @@ fn tell(state: &mut State, answer: Answer, now: i64) {
     let ticket = match &answer {
         Answer::Auth(_) => {
             if state.sign_in_ticket.is_none() {
-                let code = SignInEvent::Code(Secret::new(String::new()));
-                state.apply(Input::SignIn(code), now);
+                let (reply, _) = oneshot::channel();
+                state.apply(Input::Command(Command::SignIn { reply }), now);
             }
             state.sign_in_ticket.unwrap()
         }
@@ -1650,4 +1650,101 @@ fn a_plan_deleted_on_the_site_is_forgotten_at_once_and_stays_pinned_as_gone() {
     assert!(answer.try_recv().unwrap().is_err());
     gone(&state);
     assert!(state.plan().is_some());
+}
+
+fn click_sign_in(state: &mut State) -> oneshot::Receiver<Result<Option<Link>, UiError>> {
+    let (reply, answer) = oneshot::channel();
+    state.apply(Input::Command(Command::SignIn { reply }), START);
+    answer
+}
+
+fn sign_in_jobs(state: &mut State) -> Vec<(Ticket, Job)> {
+    let mut jobs = state.take_jobs();
+    jobs.retain(|(_, job)| matches!(job, Job::SignIn | Job::EndSession));
+    jobs
+}
+
+#[test]
+fn a_second_click_opens_the_same_page_and_the_address_shows_only_without_a_browser() {
+    let mut state = new();
+    let mut first = click_sign_in(&mut state);
+    let [(ticket, Job::SignIn)] = sign_in_jobs(&mut state)[..] else {
+        panic!("no sign-in began");
+    };
+    // There is no page yet, and the first click opens it.
+    assert_eq!(click_sign_in(&mut state).try_recv().unwrap().unwrap(), None);
+    assert!(first.try_recv().is_err());
+
+    let page = crate::auth::test_page();
+    let link = Some(Link::SignIn(page.clone()));
+    let waits = Answer::Auth(Auth::Waits(page.clone()));
+    state.apply(Input::Answer(ticket, waits), START);
+    assert_eq!(first.try_recv().unwrap().unwrap(), link);
+    assert_eq!(click_sign_in(&mut state).try_recv().unwrap().unwrap(), link);
+    assert_eq!(sign_in_jobs(&mut state), []);
+
+    let address = |state: &State| match state.settings().account {
+        AccountView::Approving { address } => address,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(address(&state), None);
+    state.apply(Input::BrowserOpened(false), START);
+    assert_eq!(address(&state), Some(page.address()));
+    state.apply(Input::BrowserOpened(true), START);
+    assert_eq!(address(&state), None);
+}
+
+/// A cancelled sign-in that the server made a session of all the same signs nobody in.
+#[test]
+fn news_of_a_cancelled_sign_in_is_dropped() {
+    let mut state = new();
+    let mut opens = click_sign_in(&mut state);
+    let ticket = state.sign_in_ticket.unwrap();
+    let (reply, _) = oneshot::channel();
+    state.apply(Input::Command(Command::SignOut { reply }), START);
+    // The click hears that there is nothing to open.
+    assert_eq!(opens.try_recv().unwrap().unwrap(), None);
+
+    let signed_in = Auth::SignedIn {
+        account: Account {
+            id: "1".to_owned(),
+            name: "Wrenna".to_owned(),
+        },
+        saved: true,
+        refresh_at: None,
+    };
+    for auth in [
+        Auth::Waits(crate::auth::test_page()),
+        Auth::Exchanging,
+        signed_in,
+    ] {
+        state.apply(Input::Answer(ticket, Answer::Auth(auth)), START);
+        let account = state.settings().account;
+        assert_eq!(account, AccountView::SignedOut { reason: None });
+    }
+}
+
+#[test]
+fn the_program_ends_once_an_unfinished_sign_in_has_and_stays_signed_in_otherwise() {
+    let leave = |state: &mut State| {
+        let (reply, answer) = oneshot::channel();
+        state.apply(Input::Command(Command::Leave { reply }), START);
+        answer
+    };
+    let mut signed_in = online();
+    signed_in.take_jobs();
+    assert!(leave(&mut signed_in).try_recv().is_ok());
+    assert_eq!(sign_in_jobs(&mut signed_in), []);
+    assert!(signed_in.is_signed_in());
+
+    let mut state = new();
+    let _opens = click_sign_in(&mut state);
+    let ticket = state.sign_in_ticket.unwrap();
+    state.apply(Input::Answer(ticket, Answer::Auth(Auth::Exchanging)), START);
+    state.take_jobs();
+    let mut left = leave(&mut state);
+    assert_eq!(sign_in_jobs(&mut state), [(ticket, Job::EndSession)]);
+    assert!(left.try_recv().is_err());
+    state.apply(Input::Answer(ticket, Answer::Ended), START);
+    assert!(left.try_recv().is_ok());
 }

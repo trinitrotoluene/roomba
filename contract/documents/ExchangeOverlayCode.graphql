@@ -1,0 +1,9 @@
+mutation ExchangeOverlayCode($code: String!, $secret: String!) {
+  exchangeOverlayCode(code: $code, secret: $secret) {
+    success
+    accessToken
+    refreshToken
+    error
+    __typename
+  }
+}

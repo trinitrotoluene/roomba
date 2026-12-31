@@ -4,7 +4,7 @@
 // It plays the API as far as the program uses it (contract/), and refuses loudly, with a line of `!!!!!!`, what the real one
 // would, or what we must never send.
 // `curl localhost:8787/do/<name>` makes things happen: an unknown name lists them.
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import { createServer } from "node:http";
 import { join } from "node:path";
@@ -29,7 +29,7 @@ import { root } from "./lib.mjs";
 const { world, PLAYERS } = made;
 const port = Number(process.argv[2] ?? 8787);
 const ACCESS_LASTS = 90_000;
-const NEED_NO_TOKEN = ["ExchangeAuthCode", "RefreshAccessToken", "EndSession"];
+const NEED_NO_TOKEN = ["ExchangeOverlayCode", "RefreshAccessToken", "EndSession"];
 
 const documents = new Map();
 for (const file of await readdir(join(root, "contract/documents"))) {
@@ -55,6 +55,7 @@ const short = (token) => `…${token.slice(-4)}`;
 
 // --- Sessions. ---
 
+/** A code that the page got: its player, the challenge it was approved for, and until when it is good. */
 const codes = new Map();
 /** Refresh token: its player, whether it ended, and the pair it was replaced by. */
 const chain = new Map();
@@ -91,7 +92,24 @@ function refresh(token) {
   return { success: true, ...link.next, error: null };
 }
 
+/** The player clicked "Approve" on the page below. */
+function approve(challenge) {
+  const code = randomBytes(32).toString("base64url");
+  codes.clear();
+  if (world.signInFails !== "spent") {
+    codes.set(code, { player: PLAYERS[world.nextPlayer], challenge, until: Date.now() + 60_000 });
+  }
+  if (world.signInFails === "spent") world.signInFails = null;
+  log("approved a sign-in");
+  return code;
+}
+
+const challengeOf = (secret) => createHash("sha256").update(secret).digest("hex");
+
 function end(token) {
+  for (const [code, { challenge }] of codes) {
+    if (challenge === challengeOf(token)) codes.delete(code);
+  }
   for (let at = token; at; at = chain.get(at)?.next?.refreshToken) {
     const link = chain.get(at);
     if (link) link.ended = true;
@@ -107,15 +125,22 @@ const playerOf = (token) => {
 // --- GraphQL. ---
 
 const OPERATIONS = {
-  async ExchangeAuthCode({ code }) {
+  async ExchangeOverlayCode({ code, secret }) {
     await new Promise((done) => setTimeout(done, world.signInTakes));
-    const player = codes.get(code);
+    const approved = codes.get(code);
     codes.delete(code);
-    const failed = { success: false, error: "Invalid or expired auth code." };
-    if (!player) return { exchangeAuthCode: failed };
-    return {
-      exchangeAuthCode: { success: true, ...issue(player), username: player.name, error: null },
-    };
+    if (approved?.challenge !== challengeOf(secret) || approved.until < Date.now()) {
+      const error = "This sign-in is no longer valid. Try again.";
+      return { exchangeOverlayCode: { success: false, error } };
+    }
+    // The secret is the session's first refresh token.
+    chain.set(secret, { player: approved.player, next: null, used: false, ended: false });
+    const answer = refresh(secret);
+    if (world.signInFails === "lost") {
+      world.signInFails = null;
+      return null;
+    }
+    return { exchangeOverlayCode: answer };
   },
   async RefreshAccessToken({ refreshToken }) {
     const answer = refresh(refreshToken);
@@ -231,6 +256,7 @@ async function graphql(request, body) {
   if (writes && world.slow) await new Promise((done) => setTimeout(done, 6000));
   try {
     const data = await OPERATIONS[operationName](variables, player);
+    if (data === null) return null;
     if (writes && world.dropAnswer) {
       world.dropAnswer = false;
       return null;
@@ -696,7 +722,7 @@ const ACTIONS = {
   up: () => (world.down = false),
   revoke: () => (world.refuseRefresh = true),
   "slow-refresh": () => (world.slowRefresh = !world.slowRefresh),
-  "signin-error": () => (world.signInFails = "error"),
+  // The next code is refused, or the answer to it is lost.
   "signin-spent": () => (world.signInFails = "spent"),
   "signin-lost": () => (world.signInFails = "lost"),
   // The app gives up after 15 seconds.
@@ -724,8 +750,30 @@ const ACTIONS = {
 
 // --- HTTP. ---
 
+/** Of the site: where the player approves a sign-in, and where the program sends the browser after that. */
+const SIGN_IN_PAGES = {
+  "/overlay/sign-in": `<h1>Sign in RumTerm Overlay as ${PLAYERS[0].name}?</h1><button>Approve</button>
+<script>
+  document.querySelector("button").onclick = async () => {
+    const [, challenge, port] = /^#([0-9a-f]{64})\\.(\\d{4,5})$/.exec(location.hash);
+    const asked = await fetch("/overlay/approve?challenge=" + challenge, { method: "POST" });
+    const { code } = await asked.json();
+    const form = document.createElement("form");
+    form.method = "post";
+    form.action = "http://127.0.0.1:" + port + "/" + challenge;
+    const field = document.createElement("input");
+    Object.assign(field, { type: "hidden", name: "code", value: code });
+    form.append(field);
+    document.body.append(form);
+    form.submit();
+  };
+</script>`,
+  "/overlay/sign-in/approved": "<h1>Approved</h1>",
+  "/overlay/sign-in/failed": "<h1>The sign-in failed</h1>",
+};
+
 const server = createServer(async (request, response) => {
-  const { pathname } = new URL(request.url, "http://localhost");
+  const { pathname, searchParams } = new URL(request.url, "http://localhost");
   const json = ({ status, body }) => {
     response.writeHead(status, { "content-type": "application/json" });
     response.end(JSON.stringify(body));
@@ -747,18 +795,11 @@ const server = createServer(async (request, response) => {
   } else if (world.down) {
     response.writeHead(503, { "content-type": "text/html" });
     response.end("<html>Down</html>");
-  } else if (pathname === "/auth/login") {
-    // With both characters that a wrong decoding would lose.
-    const code = `${randomBytes(12).toString("base64")}+/==`;
-    const fails = world.signInFails;
-    world.signInFails = null;
-    if (fails !== "spent") codes.set(code, PLAYERS[world.nextPlayer]);
-    log("sign-in page");
-    const end = fails === "error" ? "error=auth_failed" : `code=${encodeURIComponent(code)}`;
-    const location = `https://rumbagh.app/auth/callback?${end}`;
-    if (fails === "lost") world.down = true;
-    response.writeHead(302, { location });
-    response.end();
+  } else if (Object.hasOwn(SIGN_IN_PAGES, pathname)) {
+    response.writeHead(200, { "content-type": "text/html", "referrer-policy": "origin" });
+    response.end(`<!doctype html><title>Fake RumTerm</title>${SIGN_IN_PAGES[pathname]}`);
+  } else if (pathname === "/overlay/approve" && request.method === "POST") {
+    json({ status: 200, body: { code: approve(searchParams.get("challenge")) } });
   } else if (pathname === "/graphql" && request.method === "POST") {
     const chunks = [];
     for await (const chunk of request) chunks.push(chunk);

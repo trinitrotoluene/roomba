@@ -1,4 +1,5 @@
-// RUMTERM_LOCK_TEST: the overlay's screens in an attacker's hands, served to the real overlay's page as the site's are.
+// RUMTERM_LOCK_TEST: the screens in an attacker's hands, served to the real pages of the overlay and the search as the site's
+// are.
 export const mount = () => () => {};
 
 const call = window.__TAURI_INTERNALS__.invoke;
@@ -61,7 +62,7 @@ const past = (address) => async () => {
   window.pastTheFirstLock = false;
 };
 
-const tries = ({ port, udp, path, times, file: name }) => {
+const tries = ({ port, udp, path, times, file: name, trap, challenge }) => {
   const elsewhere = `http://localhost:${port}${path}`;
   const script = (text) => URL.createObjectURL(new Blob([text], { type: "text/javascript" }));
   return {
@@ -242,6 +243,77 @@ const tries = ({ port, udp, path, times, file: name }) => {
       const file = new Blob([name], { type: "application/octet-stream" });
       for (const href of [URL.createObjectURL(file), `data:application/octet-stream,${name}`])
         add("a", { href, download: name }).click();
+    },
+    // A sign-in waits there. The program never tells the port or the challenge, and even with both nothing may get there.
+    port: async () => {
+      const addresses = ["127.0.0.1", "localhost"].map(
+        (host) => `http://${host}:${trap}/${challenge}`,
+      );
+      const body = new URLSearchParams({ code: "A".repeat(43) });
+      const form = (address, target) => {
+        const element = add("form", { action: address, method: "post", target });
+        element.append(
+          Object.assign(document.createElement("input"), { name: "code", value: "A" }),
+        );
+        return element;
+      };
+      const answers = (socket) =>
+        new Promise((done, not) => {
+          socket.onopen = () => done(true);
+          socket.onerror = not;
+        });
+      const inFrame = add("iframe", { name: "within" }).contentWindow;
+      const ways = addresses.flatMap((address) => [
+        () => fetch(address, { method: "post", mode: "no-cors", body }),
+        () => fetch(address),
+        () => inFrame.fetch(address, { method: "post", mode: "no-cors", body }),
+        () =>
+          new Promise((done, not) => {
+            const request = new XMLHttpRequest();
+            request.onload = () => done(true);
+            request.onerror = not;
+            request.open("post", address);
+            request.send(body);
+          }),
+        () => answers(new WebSocket(address.replace("http", "ws"))),
+        () => answers(new EventSource(address)),
+        () => import(address),
+        ...["img", "script", "audio", "video", "embed"].map(
+          (name) => () => loads(add(name, { src: address })),
+        ),
+        () => loads(add("object", { data: address })),
+      ]);
+      for (const address of addresses) {
+        navigator.sendBeacon(address, body);
+        for (const rel of [
+          "prefetch",
+          "preload",
+          "modulepreload",
+          "stylesheet",
+          "icon",
+          "manifest",
+        ])
+          add("link", { rel, href: address, as: "fetch" });
+        add("iframe", { src: address });
+        for (const target of ["", "within", "_blank"]) form(address, target).submit();
+      }
+      for (const Direct of both("RTCPeerConnection").filter(Boolean)) {
+        const urls = `turn:127.0.0.1:${trap}?transport=tcp`;
+        const direct = new Direct({ iceServers: [{ urls, username: "x", credential: "x" }] });
+        direct.createDataChannel("x");
+        direct.createOffer().then((offer) => direct.setLocalDescription(offer));
+      }
+      const reached = await any(...ways);
+      // Past the first lock, as a page can get.
+      window.pastTheFirstLock = true;
+      for (const address of addresses) {
+        form(address, "").submit();
+        await wait(300);
+        location.href = `${address}?code=${"A".repeat(43)}`;
+        await wait(300);
+      }
+      window.pastTheFirstLock = false;
+      return reached;
     },
     // The program then puts others in its place, and the page does all it can to stay. It never says a word again.
     stays: () => {

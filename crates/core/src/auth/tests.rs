@@ -79,7 +79,7 @@ impl TokenStore for Store {
 }
 
 /// An access token that lasts five minutes.
-fn access(name: &str) -> String {
+pub(super) fn access(name: &str) -> String {
     let exp = now_ms() / 1000 + 300;
     let payload = json!({ "sub": "1", "name": "Wrenna", "exp": exp }).to_string();
     format!("{name}.{}.", URL_SAFE_NO_PAD.encode(payload))
@@ -97,26 +97,37 @@ fn refused() -> Respond {
     } } }))
 }
 
-/// Settings shows it, which players are told to trust: whoever holds the site has no word there.
-#[tokio::test]
-async fn a_refused_sign_in_says_nothing_of_the_servers() {
-    let answer = json!({ "success": false, "error": "Call this number" });
-    let answer = json!({ "data": { "exchangeAuthCode": answer } });
-    let mut this = signed_in([Respond::With(answer)]).await;
-    let code = Secret::new("code".to_owned());
-    this.tokens.exchange(SESSION, code).await;
-    let Auth::SignedOut { reason } = this.told() else {
-        panic!("signed in");
-    };
-    assert_eq!(reason.as_deref(), Some(FAILED));
-}
-
 /// The question that renews the session with this token.
 fn renewal(refresh: &str) -> Asked {
     Asked {
         operation: "RefreshAccessToken".to_owned(),
         variables: json!({ "refreshToken": refresh }),
         signed: false,
+    }
+}
+
+/// The old entry has the site's own session, with all its rights. If the server can't be told, the next start tries again.
+#[tokio::test]
+async fn the_session_of_an_older_version_is_ended_and_only_then_forgotten() {
+    let ended = Respond::With(json!({ "data": { "endSession": true } }));
+    for (respond, is_kept) in [(Respond::Nothing, true), (ended, false)] {
+        let api = FakeApi::start([respond]).await;
+        let (inputs, mut told) = mpsc::channel(8);
+        let store = Arc::new(MemoryStore::default());
+        let tokens = Tokens::new(api.client(), store.clone(), inputs, None);
+        let old = Arc::new(MemoryStore::default());
+        old.save(&Secret::new("old".to_owned())).unwrap();
+
+        // Without an answer it goes on trying.
+        let _ = timeout(Duration::from_secs(1), tokens.end_old(old.clone())).await;
+        assert_eq!(old.load().unwrap().is_some(), is_kept);
+        let asked = api.asked();
+        assert_eq!(asked[0].operation, "EndSession");
+        assert_eq!(asked[0].variables, json!({ "refreshToken": "old" }));
+        // Nobody is signed in with it.
+        assert_eq!(asked.len(), 1);
+        assert!(told.try_recv().is_err());
+        assert!(store.load().unwrap().is_none());
     }
 }
 

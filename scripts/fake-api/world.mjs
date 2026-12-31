@@ -66,7 +66,7 @@ export const world = {
   refuseRefresh: false,
   slowRefresh: false,
   steady: false,
-  /** How the next sign-in fails: "error", "spent" or "lost". */
+  /** How the next sign-in fails: "spent" or "lost". */
   signInFails: null,
   /** Milliseconds before the code is answered. */
   signInTakes: 0,

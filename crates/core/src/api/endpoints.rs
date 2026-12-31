@@ -6,8 +6,8 @@ use url::Url;
 pub struct Endpoints {
     pub graphql: Url,
     pub socket: Url,
-    /// Opened in the sign-in window.
-    pub login: Url,
+    /// The player approves a sign-in there, in the browser. Only its pages may bring the code.
+    pub site: Url,
     pub icon_index: Url,
     /// A made-up API on this computer, which has no TLS.
     pub is_local: bool,
@@ -22,7 +22,7 @@ impl Endpoints {
         Ok(Self {
             graphql: Url::parse("https://api.rumbagh.app/graphql")?,
             socket: Url::parse("wss://api.rumbagh.app/ws")?,
-            login: Url::parse("https://api.rumbagh.app/auth/login")?,
+            site: Url::parse("https://rumbagh.app")?,
             icon_index: Url::parse("https://cdn.rumbagh.app/icons/index.json")?,
             is_local: false,
         })
@@ -45,7 +45,7 @@ impl Endpoints {
         Ok(Some(Self {
             graphql: base.join("/graphql")?,
             socket,
-            login: base.join("/auth/login")?,
+            site: base.join("/")?,
             icon_index: base.join("/icons/index.json")?,
             is_local: true,
         }))

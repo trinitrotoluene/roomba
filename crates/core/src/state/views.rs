@@ -1,6 +1,7 @@
 //! What each window shows of the state.
 
 use super::{SignInState, State};
+use crate::auth::SignInPage;
 use crate::data::Craft;
 use crate::plan::Pinned;
 use crate::view::{
@@ -176,9 +177,15 @@ impl State {
             SignInState::Out { reason } => AccountView::SignedOut {
                 reason: reason.clone(),
             },
-            SignInState::SigningIn { exchanging } => AccountView::SigningIn {
-                exchanging: *exchanging,
+            SignInState::Approving {
+                page, no_browser, ..
+            } => AccountView::Approving {
+                address: page
+                    .as_ref()
+                    .filter(|_| *no_browser)
+                    .map(SignInPage::address),
             },
+            SignInState::SigningIn => AccountView::SigningIn,
             SignInState::In { saved } => AccountView::SignedIn {
                 name: self.accounts.own().map(|own| own.name.clone()),
                 saved: *saved,

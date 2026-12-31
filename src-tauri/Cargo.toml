@@ -5,7 +5,7 @@ edition.workspace = true
 publish.workspace = true
 
 [features]
-# Another program: it tries on itself what a hostile sign-in page would (`pnpm build:lock-test`). Never in a release.
+# Another program: it tries on itself what a hostile page would (`pnpm build:lock-test`). Never in a release.
 lock-test = []
 
 [build-dependencies]

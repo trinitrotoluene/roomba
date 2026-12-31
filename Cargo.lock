@@ -3094,6 +3094,7 @@ version = "0.9.4"
 dependencies = [
  "base64 0.23.1",
  "futures-util",
+ "getrandom 0.4.4",
  "jiff",
  "prost",
  "reqwest",

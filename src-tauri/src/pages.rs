@@ -279,7 +279,7 @@ fn bring_back(app: &AppHandle, label: &'static str, reload: bool) {
         }
         // It stays closed. The overlay goes on without it.
         LOOKUP => Ok(()),
-        // The player can open it again. So it is with signing in, which has to begin anew.
+        // The player can open it again.
         _ => window.destroy(),
     };
     if let Err(error) = done {

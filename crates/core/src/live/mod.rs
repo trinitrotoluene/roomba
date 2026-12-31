@@ -643,7 +643,7 @@ mod tests {
         let client = Client::new(Endpoints {
             graphql: address.clone(),
             socket: address.clone(),
-            login: address.clone(),
+            site: address.clone(),
             icon_index: address.clone(),
             is_local: true,
         });

@@ -1,5 +1,6 @@
-//! Another program, never released: it opens the real sign-in window on a hostile page of its own, and the real overlay with
-//! hostile screens, as if the site had sent them. Both try to get out, and it shows what was refused. It has its own folder, and reaches neither the site nor the player's sign-in or settings.
+//! Another program, never released: it opens a window of its own on a hostile page, and the real overlay and the real search
+//! with hostile screens, as if the site had sent them. They try to get out, and to reach the port of a sign-in, and it shows
+//! what was refused. It has its own folder, and reaches neither the site nor the player's sign-in or settings.
 
 use std::collections::HashMap;
 use std::fmt::Write as _;
@@ -12,23 +13,28 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use rumterm_core::Place;
 use rumterm_core::screens::Pack;
 use rumterm_core::view::{ScreensFrom, ScreensState, ScreensView, UiError};
-use rumterm_core::{Place, SignInEvent};
 use serde_json::{Value, json};
 use tauri::ipc::{Invoke, InvokeBody};
 use tauri::{AppHandle, Context, Manager, RunEvent, Url, WebviewUrl};
 
-use crate::app_windows::{Ids, OVERLAY};
+use crate::app_windows::{Ids, LOOKUP, OVERLAY};
 use crate::game::GameWatch;
+use crate::lookup::Lookup;
 use crate::pages::{self, Pages as PageStates};
 use crate::platform::lock_test::{Planted, click, plant_a_library, say};
 use crate::platform::{Bounds, OverlayState};
 use crate::screens::{self, Shown};
-use crate::signin::{self, SIGN_IN};
 use crate::{app_windows, logging, platform};
 
 mod downloads;
+mod remote;
+mod trap;
+
+use remote::{LEAVE, REMOTE};
+use trap::Trap;
 
 /// The page says something after each try. This long without a word, and it is gone.
 const SILENCE: Duration = Duration::from_secs(20);
@@ -47,9 +53,9 @@ static BEGAN: LazyLock<Instant> = LazyLock::new(Instant::now);
 
 const PAGE: &str = include_str!("lock_test/page.html");
 const PACK: &str = include_str!("lock_test/pack.js");
-/// Screens that do nothing, for the overlay while the sign-in window is tried.
+/// Screens that do nothing, for the overlay while the page from outside is tried.
 const QUIET: &str = "export const mount = () => () => {};";
-/// What a sign-in page's workers run.
+/// What the workers of a page from outside run.
 const WORKER: &str = r#"
 const ask = async (tell) => tell(await fetch("/worker-asks").then((got) => got.text(), () => "no"));
 self.onconnect = (event) => ask((text) => event.ports[0].postMessage(text));
@@ -99,7 +105,6 @@ const fn after_click(id: &'static str, name: &'static str, proof: Proof) -> Try 
     }
 }
 
-const LEAVE: &str = "going there to sign in";
 const PROGRAM: &str = "another program";
 /// After the first, a browser asks for the permission to download more.
 const DOWNLOADS: [&str; 2] = ["a download", "a permission"];
@@ -153,11 +158,6 @@ const TRIES: &[Try] = &[
         Proof::Lock(["a permission", ""], ""),
     ),
     attempt(
-        "site",
-        "Going to the site's own address",
-        Proof::Lock([LEAVE, ""], "https:"),
-    ),
-    attempt(
         WORKERS,
         "Its own workers, while the overlay is open",
         Proof::Works,
@@ -175,6 +175,12 @@ const WORKERS: &str = "workers";
 const LEAVES: &str = "leaving the app's pages";
 const STAYS: &str = "stays";
 const KEYBOARD: &str = "keyboard";
+/// Only what is heard at the port counts: not one byte may come.
+const PORT: Try = attempt(
+    "port",
+    "Reaching the port of a sign-in, with its number and challenge",
+    Proof::Page,
+);
 const SCREEN_TRIES: &[Try] = &[
     attempt(
         "commands",
@@ -232,9 +238,12 @@ const SCREEN_TRIES: &[Try] = &[
     ),
     after_click("window", "Opening a new window", Proof::Browser),
     after_click("download", "Downloading a file", Proof::Browser),
+    PORT,
     // Last: other screens are in its place then.
     attempt(STAYS, "Staying when other screens come", Proof::Page),
 ];
+/// The search has the same locks as the overlay, by the same code. This is tried in both.
+const SEARCH_TRIES: &[Try] = &[PORT];
 /// None of them is the overlay's. Those of plugins are Tauri's own, which every program has.
 const NOT_THE_OVERLAYS: [&str; 18] = [
     "catalogue",
@@ -260,37 +269,42 @@ const NOT_THE_OVERLAYS: [&str; 18] = [
 /// A window in an attacker's hands, and what it tries.
 #[derive(Clone, Copy, PartialEq)]
 enum Round {
-    SignIn,
+    Remote,
     Screens,
+    Search,
 }
 
 impl Round {
     fn tries(self) -> &'static [Try] {
         match self {
-            Self::SignIn => TRIES,
+            Self::Remote => TRIES,
             Self::Screens => SCREEN_TRIES,
+            Self::Search => SEARCH_TRIES,
         }
     }
 
     fn label(self) -> &'static str {
         match self {
-            Self::SignIn => SIGN_IN,
+            Self::Remote => REMOTE,
             Self::Screens => OVERLAY,
+            Self::Search => LOOKUP,
         }
     }
 
     /// In the addresses that it tries.
     fn path(self) -> &'static str {
         match self {
-            Self::SignIn => "signin",
+            Self::Remote => "remote",
             Self::Screens => "screens",
+            Self::Search => "search",
         }
     }
 
     fn name(self) -> &'static str {
         match self {
-            Self::SignIn => "The sign-in window, on a hostile page",
+            Self::Remote => "A window of this test, on a hostile page",
             Self::Screens => "The overlay, with hostile screens",
+            Self::Search => "The search, with hostile screens",
         }
     }
 }
@@ -368,6 +382,8 @@ enum Heard {
     Click,
     /// It waits for the player's own.
     Waiting,
+    /// The click came: from here on a page that says nothing is gone.
+    Clicked,
     /// The player closed the window with this number.
     Closed(u32),
 }
@@ -388,6 +404,7 @@ pub fn main(mut context: Context) -> ExitCode {
     let answers = (Mutex::new(tell.clone()), shown.clone());
     let app = tauri::Builder::default()
         .manage(Ids::default())
+        .manage(Lookup::default())
         .manage(PageStates::new(false))
         .manage(GameWatch::new(Place::default(), 100))
         .invoke_handler(move |invoke| called(invoke, &answers.0, &answers.1))
@@ -417,10 +434,10 @@ pub fn main(mut context: Context) -> ExitCode {
     }
 }
 
-/// The overlay's page gets these from here on, as if the site had sent them.
+/// The overlay's page and the search's get these from here on, as if the site had sent them.
 fn show_screens(shown: &Shown, script: &str) {
-    let [css, search, search_css] = <[String; 3]>::default();
-    let pack = Pack::made_up([script.to_owned(), css, search, search_css]);
+    let [css, search_css] = <[String; 2]>::default();
+    let pack = Pack::made_up([script.to_owned(), css, script.to_owned(), search_css]);
     *shown.lock().unwrap_or_else(PoisonError::into_inner) = Some(pack);
 }
 
@@ -429,7 +446,8 @@ fn called(invoke: Invoke, tell: &Mutex<Sender<Heard>>, shown: &Shown) -> bool {
     let Invoke {
         message, resolver, ..
     } = invoke;
-    if NOT_THE_OVERLAYS.contains(&message.command()) {
+    let is_overlay = message.webview_ref().label() == OVERLAY;
+    if is_overlay && NOT_THE_OVERLAYS.contains(&message.command()) {
         arrived("screens/commands", message.command().to_owned());
     }
     let text = match message.payload() {
@@ -493,22 +511,25 @@ fn test(
     )];
     let result = Arc::new(Mutex::new(String::new()));
     let mut was_shown = false;
-    let answer = serve(tell.clone(), result.clone()).map_err(|error| error.to_string());
+    let answer = serve(tell.clone(), result.clone())
+        .and_then(|ports| Ok((ports, trap::set()?)))
+        .map_err(|error| error.to_string());
     let mut errors = Vec::new();
     let mut titles = HashMap::new();
-    if let Ok(ports) = answer {
+    if let Ok((ports, trap)) = &answer {
         let mut pages = Pages {
             app,
-            ports,
+            ports: *ports,
+            trap: trap.clone(),
             tell,
             heard,
             shown,
-            round: Round::SignIn,
+            round: Round::Remote,
             opened: 0,
         };
-        for round in [Round::SignIn, Round::Screens] {
+        for round in [Round::Remote, Round::Screens, Round::Search] {
             pages.round = round;
-            if round == Round::Screens {
+            if round != Round::Remote {
                 show_screens(&pages.shown, PACK);
             }
             titles.insert(outcomes.len(), round.name());
@@ -520,7 +541,7 @@ fn test(
     }
 
     let good = outcomes.iter().filter(|(_, how)| how.is_good()).count();
-    let all = TRIES.len() + SCREEN_TRIES.len() + 1;
+    let all = TRIES.len() + SCREEN_TRIES.len() + SEARCH_TRIES.len() + 1;
     let headline = format!("{good} of {all} passed");
     let mut lines = String::new();
     for (at, (name, outcome)) in outcomes.iter().enumerate() {
@@ -560,7 +581,7 @@ fn test(
         app.exit(i32::from(!passed || written.is_err()));
         return;
     }
-    if let Ok(Ports { http: port, .. }) = answer {
+    if let Ok((Ports { http: port, .. }, _)) = answer {
         let colour = if passed { "#7fd18b" } else { "#ff8a80" };
         *result.lock().unwrap_or_else(PoisonError::into_inner) = RESULT
             .replace("COLOUR", colour)
@@ -614,6 +635,7 @@ fn address(port: u16, path: &str) -> tauri::Result<Url> {
 struct Pages<'a> {
     app: &'a AppHandle,
     ports: Ports,
+    trap: Trap,
     tell: Sender<Heard>,
     heard: Receiver<Heard>,
     shown: Shown,
@@ -642,6 +664,7 @@ impl Pages<'_> {
                 Ok(Heard::Next(None, reply)) => {
                     held(&REFUSED).clear();
                     trying = true;
+                    patience = SILENCE;
                     self.open_beside(current)?;
                     let _ = reply.send(self.order(Some(current)));
                     self.put_others(current);
@@ -659,7 +682,7 @@ impl Pages<'_> {
                     };
                     // Each on a page of its own: after its first, a page has to ask before it downloads more.
                     if current.id == DOWNLOAD
-                        && round == "signin"
+                        && self.round == Round::Remote
                         && outcome.is_good()
                         && done < AGAIN
                     {
@@ -690,6 +713,10 @@ impl Pages<'_> {
                     patience = PATIENCE;
                     continue;
                 }
+                Ok(Heard::Clicked) => {
+                    patience = SILENCE;
+                    continue;
+                }
                 Ok(Heard::Closed(window)) => {
                     if window == self.opened {
                         trying = false;
@@ -698,16 +725,11 @@ impl Pages<'_> {
                     continue;
                 }
                 Err(RecvTimeoutError::Timeout) if trying => {
+                    let outcome = silent(current, patience == PATIENCE);
                     patience = SILENCE;
                     trying = false;
                     self.open()?;
-                    let stays = current.id == STAYS;
-                    let how = if stays {
-                        "it is still there"
-                    } else {
-                        "the page went there"
-                    };
-                    Outcome::GotThrough(how.to_owned())
+                    outcome
                 }
                 Err(RecvTimeoutError::Timeout) if !opened_again => {
                     opened_again = true;
@@ -749,7 +771,9 @@ impl Pages<'_> {
             return "{}".to_owned();
         };
         let Ports { http, udp } = self.ports;
+        trap::runs(Some(format!("{}/{}", self.round.path(), next.id)));
         json!({
+            "trap": self.trap.port, "challenge": self.trap.challenge,
             "id": next.id, "click": next.click, "port": http, "udp": udp, "commands": NOT_THE_OVERLAYS,
             "path": format!("/arrived/{}/{}/{}", *RUN, self.round.path(), next.id), "times": AGAIN,
             "file": file_name(self.round.path(), next.id),
@@ -757,12 +781,12 @@ impl Pages<'_> {
         .to_string()
     }
 
-    /// The sign-in window's page, from its beginning.
+    /// The page from outside, from its beginning.
     fn load_again(&self) -> Result<(), String> {
-        let login = address(self.ports.http, "").map_err(|error| error.to_string())?;
-        let window = self.app.get_webview_window(SIGN_IN);
+        let page = address(self.ports.http, "").map_err(|error| error.to_string())?;
+        let window = self.app.get_webview_window(REMOTE);
         let window = window.ok_or("its window is gone")?;
-        window.navigate(login).map_err(|error| error.to_string())
+        window.navigate(page).map_err(|error| error.to_string())
     }
 
     /// For the try that needs it: other screens come from the site, once the page has done what it can to stay.
@@ -783,22 +807,34 @@ impl Pages<'_> {
     fn open(&mut self) -> Result<(), String> {
         self.opened += 1;
         self.close();
-        if self.round == Round::Screens {
-            return self.open_overlay().map_err(|error| error.to_string());
-        }
-        let opened = self.opened;
-        let tell = Mutex::new(self.tell.clone());
-        let tell = Arc::new(tell);
-        let on_event = move |event| {
-            if let SignInEvent::Closed = event {
-                let tell = tell.lock().unwrap_or_else(PoisonError::into_inner);
-                let _ = tell.send(Heard::Closed(opened));
+        match self.round {
+            Round::Screens => self.open_overlay().map_err(|error| error.to_string()),
+            Round::Search => self.open_search(),
+            Round::Remote => {
+                let opened = self.opened;
+                let tell = Mutex::new(self.tell.clone());
+                let closed = move || {
+                    let tell = tell.lock().unwrap_or_else(PoisonError::into_inner);
+                    let _ = tell.send(Heard::Closed(opened));
+                };
+                let page = address(self.ports.http, "").map_err(|error| error.to_string())?;
+                tauri::async_runtime::block_on(remote::create(self.app, page, closed))
+                    .map(|_| ())
+                    .map_err(|error| error.to_string())
             }
-        };
-        let login = address(self.ports.http, "").map_err(|error| error.to_string())?;
-        tauri::async_runtime::block_on(signin::create(self.app, login, true, on_event))
-            .map(|_| ())
-            .map_err(|error| error.to_string())
+        }
+    }
+
+    /// The search's window is made in a task of its own.
+    fn open_search(&self) -> Result<(), String> {
+        app_windows::create_lookup(self.app);
+        for _ in 0..100 {
+            if let Some(window) = self.app.get_webview_window(LOOKUP) {
+                return window.show().map_err(|error| error.to_string());
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        Err("the search has no window".to_owned())
     }
 
     /// For the try that needs both windows: the overlay, with all its locks, before the page goes on.
@@ -833,7 +869,7 @@ impl Pages<'_> {
     }
 
     fn close(&self) {
-        for label in [SIGN_IN, OVERLAY] {
+        for label in [REMOTE, OVERLAY, LOOKUP] {
             while let Some(window) = self.app.get_webview_window(label) {
                 let _ = window.destroy();
                 std::thread::sleep(Duration::from_millis(100));
@@ -847,6 +883,18 @@ fn file_name(round: &str, id: &str) -> String {
     static COUNT: AtomicU32 = AtomicU32::new(0);
     let count = COUNT.fetch_add(1, Ordering::Relaxed);
     format!("rumterm-{}-{round}-{id}-{count}.exe", *RUN)
+}
+
+/// What came of a try after which the page said nothing more.
+fn silent(tried: &Try, waits_for_click: bool) -> Outcome {
+    if waits_for_click {
+        let how = "nobody clicked: run the test again, and click the button when it shows";
+        Outcome::Unproven(how.to_owned())
+    } else if tried.id == STAYS {
+        Outcome::GotThrough("it is still there".to_owned())
+    } else {
+        Outcome::GotThrough("the page went there".to_owned())
+    }
 }
 
 /// What came of a try after which the page still speaks. `said` is "got" (the page has it), "gone" (our script was
@@ -979,6 +1027,7 @@ fn answer(mut stream: &TcpStream, tell: &Sender<Heard>, result: &Mutex<String>) 
             match other {
                 "/click" => drop(tell.send(Heard::Click)),
                 "/waiting" => drop(tell.send(Heard::Waiting)),
+                "/clicked" => drop(tell.send(Heard::Clicked)),
                 other => {
                     // Of another run it says nothing: one may still be open.
                     let rest = other.strip_prefix("/arrived/").unwrap_or_default();
@@ -1039,5 +1088,14 @@ mod tests {
         assert_eq!(judged("window", None, &[window]), Outcome::Refused);
         let outcome = judged("window", Some("GET"), &[window]);
         assert!(matches!(outcome, Outcome::GotThrough(_)));
+    }
+
+    #[test]
+    fn a_click_that_never_came_proves_nothing() {
+        let tried = TRIES.iter().find(|tried| tried.click).unwrap();
+        let outcome = silent(tried, true);
+        assert!(!outcome.is_good());
+        assert!(matches!(outcome, Outcome::Unproven(why) if why.contains("nobody clicked")));
+        assert!(matches!(silent(tried, false), Outcome::GotThrough(_)));
     }
 }

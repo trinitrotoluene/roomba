@@ -174,8 +174,8 @@ pub fn lock_files(
 /// The only use of the developer tools' protocol: `Page.enable` does nothing by itself, but without it the other is
 /// taken and has no effect. A web view too old for `cancel` leaves it out, and shows no dialog either.
 ///
-/// A frame from another site is a target of its own, which this doesn't cover. Our own pages can have none (`frame-src 'none'`);
-/// a page in the sign-in window can.
+/// A frame from another site is a target of its own, which this doesn't cover. Our own pages can have none (`frame-src 'none'`),
+/// and no window of the program shows any other page.
 fn refuse_file_choosers(
     page: &ICoreWebView2,
     done: impl FnOnce(std::io::Result<()>) + Send + 'static,
@@ -250,8 +250,8 @@ fn refuse_downloads(page: &ICoreWebView2, folder: &HSTRING) -> windows::core::Re
 
 /// Answers every request to anywhere else itself, with nothing, instead of having it sent. A visit's too, which may be on its
 /// way before the event that cancels it is over. Connecting to a server ahead of any request isn't one: this doesn't see it.
-/// That stays open on purpose: `preconnect` and the look-up of names could only be closed by an argument for the web view
-/// (`--host-resolver-rules`), and signing in would then need a second browser.
+/// That is still open: `preconnect` and the look-up of names could only be closed by an argument for the web view
+/// (`--host-resolver-rules`).
 ///
 /// Microsoft's documents say that a request waits for this answer, not that an early one keeps a visit's from being sent: only
 /// the lock test shows that ("past the first lock").

@@ -98,12 +98,12 @@ fn answer(app: &App<MockRuntime>, label: &str, command: &str) -> String {
 
 fn app_with_windows() -> App<MockRuntime> {
     let app = app();
-    let remote = WebviewUrl::External("https://identity.example/login".parse().unwrap());
+    let remote = WebviewUrl::External("https://attacker.example/".parse().unwrap());
     for (label, page) in [
         ("settings", WebviewUrl::default()),
         ("overlay", WebviewUrl::default()),
         ("lookup", WebviewUrl::default()),
-        ("signin", remote),
+        ("remote", remote),
     ] {
         let window = WebviewWindowBuilder::new(&app, label, page);
         window.build().unwrap();
@@ -114,7 +114,7 @@ fn app_with_windows() -> App<MockRuntime> {
 #[test]
 fn no_window_can_call_the_librarys_own_commands() {
     let app = app_with_windows();
-    for label in ["settings", "overlay", "lookup", "signin"] {
+    for label in ["settings", "overlay", "lookup", "remote"] {
         for command in ["check", "download", "install", "download_and_install"] {
             let answer = answer(&app, label, &format!("plugin:updater|{command}"));
             assert!(
@@ -127,7 +127,7 @@ fn no_window_can_call_the_librarys_own_commands() {
 
 /// Which window may call what, `scripts/check-locks.mjs` holds. This shows that it counts.
 #[test]
-fn a_window_can_call_its_own_commands_alone_and_the_sign_in_none() {
+fn a_window_can_call_its_own_commands_alone_and_a_page_from_outside_none() {
     let app = app_with_windows();
     for (command, its) in [
         ("save_settings", "settings"),
@@ -135,7 +135,7 @@ fn a_window_can_call_its_own_commands_alone_and_the_sign_in_none() {
         ("open_link", "overlay"),
         ("read", "lookup"),
     ] {
-        for label in ["settings", "overlay", "lookup", "signin"] {
+        for label in ["settings", "overlay", "lookup", "remote"] {
             let answer = answer(&app, label, command);
             let expected = if label == its {
                 "not found"
@@ -147,7 +147,7 @@ fn a_window_can_call_its_own_commands_alone_and_the_sign_in_none() {
     }
     // Those of every window of ours.
     for command in ["get_view", "report_problem"] {
-        let answer = answer(&app, "signin", command);
+        let answer = answer(&app, "remote", command);
         assert!(answer.contains("not allowed"), "{command}: {answer}");
     }
 }

@@ -245,13 +245,13 @@ mod tests {
     fn only_a_file_that_a_page_sent_is_found_whatever_its_name() {
         let path = std::env::temp_dir().join(format!("rumterm-lock-test-{}", std::process::id()));
         std::fs::create_dir_all(&path).unwrap();
-        let mut folder = Folder::new(Some(path.clone()), "signin");
+        let mut folder = Folder::new(Some(path.clone()), "remote");
 
         // As when the player unpacks this very test meanwhile.
         std::fs::create_dir(path.join("rumterm-lock-test_35-cases_x64")).unwrap();
         std::fs::write(path.join("rumterm-lock-test.exe"), "Another's.").unwrap();
         folder.look();
-        let sent = file_name("signin", "download-frame");
+        let sent = file_name("remote", "download-frame");
         let moment = path.join("4f1c.tmp");
         std::fs::write(&moment, "").unwrap();
         folder.look();

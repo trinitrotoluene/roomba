@@ -12,7 +12,7 @@ use std::collections::VecDeque;
 use tokio::sync::oneshot;
 
 use crate::accounts::Accounts;
-use crate::auth::Secret;
+use crate::auth::SignInPage;
 use crate::bell::Bell;
 use crate::catalogue::Catalogue;
 use crate::crafting::Crafting;
@@ -21,9 +21,10 @@ use crate::freshness::Freshness;
 use crate::game::GameState;
 use crate::gathering::Gathering;
 use crate::input::{
-    Command, HotkeyStates, Input, ItemsReply, PlanReply, Reply, SettingsEvent, SignInEvent,
+    Command, HotkeyStates, Input, ItemsReply, LinkReply, PlanReply, Reply, SettingsEvent,
 };
 use crate::jobs::{Job, SocketJob, Ticket};
+use crate::links::Link;
 use crate::notices::{Notices, SiteList, Wanted};
 use crate::orders::OwnItems;
 use crate::passive::Passive;
@@ -42,8 +43,6 @@ use crate::view::{
 
 const NOT_SAVED: &str = "The settings couldn't be saved.";
 const NOT_PINNED: &str = "The plan couldn't be saved. Sign in, and try again.";
-const FAILED: &str = "Sign-in failed. Try again.";
-const OUTDATED: &str = "Update Microsoft Edge WebView2 to sign in.";
 /// How long the game may be gone before we stop asking. It may only be restarting.
 const GONE_FOR: i64 = 60_000;
 /// Someone away from the game for longer than this may have started or ended a session on the site. We ask as soon as
@@ -83,11 +82,16 @@ enum SignInState {
         /// Why, if the player didn't ask for it.
         reason: Option<String>,
     },
-    SigningIn {
-        /// False while the sign-in window is open, true while its code is being exchanged. An answer always comes: at
-        /// the latest a failure, when the client's time is up.
-        exchanging: bool,
+    /// The browser is to bring the player's approval. An end always comes: at the latest when the time for it is up.
+    Approving {
+        /// None until we listen for the browser.
+        page: Option<SignInPage>,
+        /// Whoever clicked, and opens the page as soon as there is one.
+        opens: Option<LinkReply>,
+        no_browser: bool,
     },
+    /// The server is asked for the session. An answer always comes: at the latest a failure, after two minutes.
+    SigningIn,
     In {
         saved: bool,
     },
@@ -140,6 +144,10 @@ pub struct State {
     sign_in_changes: u32,
     /// The ticket of the job that began this sign-in. News of any other is dropped.
     sign_in_ticket: Option<Ticket>,
+    /// The tickets of those that ended here, and maybe not yet on the server.
+    ending: Vec<Ticket>,
+    /// The program ends once there is none of them.
+    leaving: Option<Reply>,
     refresh_at: Option<i64>,
     /// The clock was changed, so the next refresh can't go by the times that are known.
     refresh_anyway: bool,
@@ -217,6 +225,7 @@ impl State {
         let mut jobs = Jobs::default();
         let sign_in_ticket = stored.then(|| jobs.ticket());
         jobs.add(Job::StoredCatalogue);
+        jobs.add(Job::EndOldSession);
         let mut state = Self {
             build,
             settings,
@@ -255,6 +264,8 @@ impl State {
             },
             sign_in_changes: 0,
             sign_in_ticket,
+            ending: Vec::new(),
+            leaving: None,
             refresh_at: stored.then_some(now),
             refresh_anyway: false,
             out_of_date: false,
@@ -338,7 +349,7 @@ impl State {
             Input::Settings(SettingsEvent::Section(section)) => self.section = section,
             Input::Settings(SettingsEvent::ComesFrom(origin)) => self.comes_from(origin),
             Input::StartsWithWindows(starts) => self.starts_with_windows = starts,
-            Input::SignIn(event) => self.sign_in_event(event),
+            Input::BrowserOpened(opened) => self.browser_opened(opened),
             Input::LogWritable(writable) => self.log_writable = writable,
             Input::StartSession { keep } => {
                 let change = if keep { Change::Keep } else { Change::Start };
@@ -406,31 +417,58 @@ impl State {
         self.game = game;
     }
 
-    fn sign_in_event(&mut self, event: SignInEvent) {
-        // A second code would begin a second session.
-        if let SignInState::In { .. } | SignInState::SigningIn { exchanging: true } = self.sign_in {
-            return;
-        }
-        match event {
-            SignInEvent::Opened => self.sign_in = SignInState::SigningIn { exchanging: false },
-            SignInEvent::Closed => self.sign_in = SignInState::Out { reason: None },
-            SignInEvent::Failed => {
-                self.sign_in = SignInState::Out {
-                    reason: Some(FAILED.to_owned()),
-                }
+    /// The page to open is told once it is known. A second click opens the same one again: another would be a second sign-in.
+    fn begin_sign_in(&mut self, reply: LinkReply) {
+        match &self.sign_in {
+            SignInState::Out { .. } => {
+                self.sign_in = SignInState::Approving {
+                    page: None,
+                    opens: Some(reply),
+                    no_browser: false,
+                };
+                self.sign_in_ticket = Some(self.jobs.add(Job::SignIn));
             }
-            SignInEvent::Outdated => {
-                self.sign_in = SignInState::Out {
-                    reason: Some(OUTDATED.to_owned()),
-                }
+            SignInState::Approving { page, .. } => {
+                answer(reply, Ok(page.clone().map(Link::SignIn)));
             }
-            SignInEvent::Code(code) => self.exchange(code),
+            SignInState::SigningIn | SignInState::In { .. } => answer(reply, Ok(None)),
         }
     }
 
-    fn exchange(&mut self, code: Secret) {
-        self.sign_in = SignInState::SigningIn { exchanging: true };
-        self.sign_in_ticket = Some(self.jobs.add(Job::Exchange { code }));
+    fn browser_opened(&mut self, opened: bool) {
+        if let SignInState::Approving { no_browser, .. } = &mut self.sign_in {
+            *no_browser = !opened;
+        }
+    }
+
+    fn end_session(&mut self) {
+        if let Some(ticket) = self.sign_in_ticket {
+            self.jobs.new.push((ticket, Job::EndSession));
+            self.ending.push(ticket);
+        }
+        self.signed_out(None);
+    }
+
+    fn ended(&mut self, ticket: Ticket) {
+        self.ending.retain(|&it| it != ticket);
+        self.leave_if_done();
+    }
+
+    /// The player stays signed in for the next start. Only a sign-in that isn't finished ends.
+    fn leave(&mut self, reply: Reply) {
+        self.leaving = Some(reply);
+        if let SignInState::Approving { .. } | SignInState::SigningIn = self.sign_in {
+            self.end_session();
+        }
+        self.leave_if_done();
+    }
+
+    fn leave_if_done(&mut self) {
+        if self.ending.is_empty()
+            && let Some(reply) = self.leaving.take()
+        {
+            answer(reply, Ok(()));
+        }
     }
 
     fn command(&mut self, command: Command, now: i64) {
@@ -472,13 +510,12 @@ impl State {
                 settings.hotkeys = settings.hotkeys.with(name, keys);
                 self.save(settings, Some(reply));
             }
+            Command::SignIn { reply } => self.begin_sign_in(reply),
             Command::SignOut { reply } => {
-                if let Some(ticket) = self.sign_in_ticket {
-                    self.jobs.new.push((ticket, Job::EndSession));
-                }
-                self.signed_out(None);
+                self.end_session();
                 answer(reply, Ok(()));
             }
+            Command::Leave { reply } => self.leave(reply),
         }
     }
 
@@ -732,7 +769,13 @@ impl State {
     /// Nothing of the account stays: the next may be another's.
     fn signed_out(&mut self, reason: Option<String>) {
         self.go_offline();
-        self.sign_in = SignInState::Out { reason };
+        let last = std::mem::replace(&mut self.sign_in, SignInState::Out { reason });
+        if let SignInState::Approving {
+            opens: Some(reply), ..
+        } = last
+        {
+            answer(reply, Ok(None));
+        }
         // Nothing else is worth opening settings for now.
         self.section = Section::Account;
         self.sign_in_changes = self.sign_in_changes.wrapping_add(1);
