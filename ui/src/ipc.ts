@@ -136,7 +136,7 @@ export function endSession(): Promise<void> {
   return invoke("end_session");
 }
 
-/** `atMs` as the page saw it: one that grew since stays. */
+/** `atMs` as the page saw it: one with a newer time stays. */
 export function dismissNotices(seen: { id: string; atMs: number }[]): Promise<void> {
   return invoke("dismiss_notices", { seen });
 }

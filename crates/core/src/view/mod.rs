@@ -138,7 +138,7 @@ pub enum CardKind {
     PlanEnough,
     /// The same of an item that was crafted.
     PlanCrafted,
-    /// All of an account's passive crafts at a building are done, and wait there.
+    /// Passive crafts of an item are done and wait, or things that were placed are ready.
     PassiveDone,
     Site,
 }

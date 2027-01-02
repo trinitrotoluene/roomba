@@ -23,7 +23,7 @@ export interface Host {
    */
   keepGathering?(): void;
   endSession(): void;
-  /** `atMs` as the page saw it: a notice that grew since stays. */
+  /** `atMs` as the page saw it: a notice with a newer one stays. */
   dismiss(seen: { id: string; atMs: number }[]): void;
   /** Rejects if the browser couldn't be opened. */
   openLink(link: CardLink): Promise<void>;

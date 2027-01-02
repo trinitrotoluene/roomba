@@ -58,7 +58,7 @@ pub struct OverlayView {
 #[ts(export)]
 pub struct NoticeView {
     pub id: String,
-    /// Raised, or last added to.
+    /// Raised, or last added to. Passive crafts are added without a change of it.
     pub at_ms: i64,
     pub kind: CardKind,
     /// The account's name, for stamina and hunger, and for a trade of another account than the signed-in one.

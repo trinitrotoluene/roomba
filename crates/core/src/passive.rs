@@ -49,6 +49,17 @@ pub struct AllDone {
     pub quantity: i64,
 }
 
+impl AllDone {
+    pub fn is_grown(&self) -> bool {
+        matches!(self.spot, Spot::Placed(_))
+    }
+
+    /// Whether both are crafts of one item, or both things of one item that grew.
+    pub fn is_same(&self, other: &Self) -> bool {
+        self.item.is_some() && self.item == other.item && self.is_grown() == other.is_grown()
+    }
+}
+
 impl Passive {
     /// A whole message. Returns where all is done since the one before. What was done before we listened is no news.
     pub fn read(
@@ -107,14 +118,7 @@ impl Passive {
             let since = before.and_then(|(_, since)| *since);
             let is_ready = row.growing == 0 && row.waiting == 0;
             if is_ready && before.is_some() && since.is_none() {
-                news.push(AllDone {
-                    account: row.account.clone(),
-                    place: row.place,
-                    spot: Spot::Placed(row.placed),
-                    building_name: String::new(),
-                    item: Some(row.item.clone()),
-                    quantity: row.ready.into(),
-                });
+                news.push(all_ready(&row));
             }
             let since = is_ready.then(|| since.unwrap_or(now));
             self.placed.push((row, since));
@@ -122,20 +126,23 @@ impl Passive {
         news
     }
 
-    /// Whether all that this character has there waits to be collected.
-    pub fn waits(&self, account: &str, spot: &Spot) -> bool {
+    /// What waits to be collected, if that is all that this character has there.
+    pub fn waiting(&self, account: &str, spot: &Spot) -> Option<AllDone> {
         match spot {
             Spot::Building(id) => {
                 let rows = self.rows.iter();
                 let rows: Vec<_> = rows
                     .filter(|it| it.account == account && it.building == *id)
                     .collect();
-                all_done(&rows).is_some()
+                all_done(&rows)
             }
-            Spot::Placed(kind) => self
-                .placed
-                .iter()
-                .any(|(it, since)| it.account == account && it.placed == *kind && since.is_some()),
+            Spot::Placed(kind) => {
+                let mut placed = self.placed.iter();
+                let (row, _) = placed.find(|(it, since)| {
+                    it.account == account && it.placed == *kind && since.is_some()
+                })?;
+                Some(all_ready(row))
+            }
         }
     }
 
@@ -246,6 +253,18 @@ fn all_done(rows: &[&PassiveCrafts]) -> Option<AllDone> {
     })
 }
 
+/// Of one kind, of which all are ready.
+fn all_ready(row: &Growing) -> AllDone {
+    AllDone {
+        account: row.account.clone(),
+        place: row.place,
+        spot: Spot::Placed(row.placed),
+        building_name: String::new(),
+        item: Some(row.item.clone()),
+        quantity: row.ready.into(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -306,8 +325,9 @@ mod tests {
         assert_eq!(read(&mut passive, row(5, 0, 0, 4, 60)), []);
         assert_eq!(read(&mut passive, row(5, 0, 1, 4, 60)), []);
         assert_eq!(read(&mut passive, row(5, 0, 0, 5, 70)).len(), 1);
-        assert!(passive.waits("1", &Spot::Building("80".to_owned())));
-        assert!(!passive.waits("1", &Spot::Building("81".to_owned())));
+        let waiting = |id: &str| passive.waiting("1", &Spot::Building(id.to_owned()));
+        assert!(waiting("80").is_some());
+        assert!(waiting("81").is_none());
     }
 
     /// One kind that a character placed.
@@ -407,7 +427,8 @@ mod tests {
                 let ready_since = view.first().and_then(|it| it.ready_since_ms);
                 let since = since.map(|second| START + second * 1_000);
                 assert_eq!((told, ready_since), (*news, since), "{name}: {second}");
-                assert_eq!(passive.waits("1", &Spot::Placed(9)), since.is_some());
+                let waiting = passive.waiting("1", &Spot::Placed(9));
+                assert_eq!(waiting.is_some(), since.is_some());
             }
         }
     }

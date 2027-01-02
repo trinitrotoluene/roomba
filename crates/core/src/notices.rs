@@ -1,12 +1,12 @@
 //! The list of notices: what is news to the player, and when it no longer is. Which of them are out, and for how
 //! long, is the page's to decide.
 
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 
 use crate::catalogue::Catalogue;
 use crate::data::{Account, OrderSide, SiteAlert, Stamina, Trade};
 use crate::input::Seen;
-use crate::passive::{AllDone, Passive, Spot};
+use crate::passive::{AllDone, Passive};
 use crate::plan::Enough;
 use crate::stamina::{StaminaChange, StaminaNews, has_recovered, is_nearly_full};
 use crate::view::overlay::{CardKind, CardLink, NoticeView, Rarity};
@@ -15,6 +15,8 @@ use crate::view::{AlertOptions, format};
 const KEPT: usize = 20;
 /// Trades of one listing go in one notice for this long after the first.
 const MERGES: i64 = 30_000;
+/// Crafts of one item, or things of one item that grew, go in one notice for this long after the first.
+const GATHERS: i64 = 60_000;
 /// An account that is missing for longer has logged out, and isn't out of stamina. A change of region is shorter.
 const ABSENT_LASTS: i64 = 5 * 60_000;
 /// A meal puts off starving by more than two readings of the same hunger differ.
@@ -49,7 +51,7 @@ struct Hunger {
 struct Notice {
     id: u64,
     raised_at: i64,
-    /// Raised, or last added to.
+    /// Raised, or last added to. Passive crafts are added without a word: this is what brings it out and rings.
     at: i64,
     what: What,
 }
@@ -95,12 +97,16 @@ enum What {
         account: Option<String>,
     },
     Enough(Enough),
-    Passive {
-        /// The character's name, if it is known.
-        account: Option<String>,
-        done: AllDone,
-    },
+    /// Of several spots they all are the same. Never empty.
+    Passive(Vec<Ready>),
     Site(SiteAlert),
+}
+
+#[derive(Debug)]
+struct Ready {
+    /// The character's name, if it is known.
+    account: Option<String>,
+    done: AllDone,
 }
 
 impl Notices {
@@ -141,7 +147,7 @@ impl Notices {
                         true
                     }
                 },
-                What::Trade { .. } | What::Enough(_) | What::Passive { .. } | What::Site(_) => true,
+                What::Trade { .. } | What::Enough(_) | What::Passive(_) | What::Site(_) => true,
             }
         });
         self.trim();
@@ -232,8 +238,8 @@ impl Notices {
         }
     }
 
-    /// What was news in a message about passive crafts and what grows: `passive` has all of it. That lasts until they are
-    /// collected, or others are placed there.
+    /// What was news in a message about passive crafts and what grows: `passive` has all of it. Each spot counts until it
+    /// is collected, or others are placed there.
     pub fn passive(
         &mut self,
         news: Vec<AllDone>,
@@ -246,15 +252,40 @@ impl Notices {
             let mut news = news.iter();
             news.any(|it| it.account == done.account && it.spot == done.spot)
         };
-        self.list.retain(|notice| match &notice.what {
-            What::Passive { done, .. } => {
-                passive.waits(&done.account, &done.spot) && !is_news(done)
-            }
-            _ => true,
+        self.list.retain_mut(|notice| {
+            let What::Passive(ready) = &mut notice.what else {
+                return true;
+            };
+            ready.retain_mut(|Ready { done, .. }| {
+                let waiting = passive.waiting(&done.account, &done.spot);
+                let Some(left) = waiting.filter(|_| !is_news(done)) else {
+                    return false;
+                };
+                // One item left of several would need more room than the page made: that one stays as it came.
+                if left.item == done.item {
+                    *done = left;
+                }
+                true
+            });
+            !ready.is_empty()
         });
         for done in news {
             let account = Some(name_of(&done.account)).filter(|name| !name.is_empty());
-            self.raise(What::Passive { account, done }, wanted, now);
+            let same = self
+                .list
+                .iter_mut()
+                .find_map(|notice| match &mut notice.what {
+                    What::Passive(ready) if now - notice.raised_at < GATHERS => {
+                        let is_same = ready.first().is_some_and(|it| it.done.is_same(&done));
+                        is_same.then_some(ready)
+                    }
+                    _ => None,
+                });
+            let new = Ready { account, done };
+            match same {
+                Some(ready) => ready.push(new),
+                None => self.raise(What::Passive(vec![new]), wanted, now),
+            }
         }
     }
 
@@ -346,7 +377,7 @@ impl Notices {
         }
     }
 
-    /// Drops what the player has seen, unless it was added to since.
+    /// Drops what the player has seen, unless it is news again since.
     pub fn dismiss(&mut self, seen: &[Seen]) {
         self.list.retain(|notice| {
             !seen
@@ -484,7 +515,7 @@ impl What {
             },
             Self::Enough(enough) if enough.is_crafted => CardKind::PlanCrafted,
             Self::Enough(_) => CardKind::PlanEnough,
-            Self::Passive { .. } => CardKind::PassiveDone,
+            Self::Passive(_) => CardKind::PassiveDone,
             Self::Site(_) => CardKind::Site,
         }
     }
@@ -501,7 +532,7 @@ impl What {
             }
             Self::Trade { .. } => alerts.sales,
             Self::Enough(_) => alerts.plans,
-            Self::Passive { .. } => alerts.passive,
+            Self::Passive(_) => alerts.passive,
             Self::Site(_) => alerts.site,
         }
     }
@@ -554,15 +585,28 @@ impl Notice {
                 quantity: Some(*quantity),
                 ..empty
             },
-            What::Passive { account, done } => NoticeView {
-                account: account.clone(),
-                place: done.place,
-                building: given(&done.building_name),
-                grown: matches!(done.spot, Spot::Placed(_)),
-                item: done.item.as_ref().map(|item| catalogue.item(item)),
-                quantity: Some(done.quantity),
-                ..empty
-            },
+            What::Passive(ready) => {
+                let Some(Ready { done, .. }) = ready.first() else {
+                    return empty;
+                };
+                let at_one = ready.iter().all(|it| it.done.spot == done.spot);
+                // Everybody's, or none.
+                let names = ready
+                    .iter()
+                    .map(|it| (&it.done.account, it.account.as_deref()));
+                let names: BTreeMap<_, _> = names.collect();
+                let named: Option<Vec<&str>> = names.values().copied().collect();
+                let each = ready.iter().map(|it| it.done.quantity);
+                NoticeView {
+                    account: named.map(|names| names.join(", ")),
+                    place: done.place.filter(|_| names.len() == 1),
+                    building: given(&done.building_name).filter(|_| at_one),
+                    grown: done.is_grown(),
+                    item: done.item.as_ref().map(|item| catalogue.item(item)),
+                    quantity: Some(each.fold(0, i64::saturating_add)),
+                    ..empty
+                }
+            }
             What::Site(entry) => NoticeView {
                 title: Some(entry.title.clone()),
                 body: given(&entry.body),
