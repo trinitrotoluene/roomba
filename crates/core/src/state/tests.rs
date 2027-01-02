@@ -305,6 +305,143 @@ fn passive_crafts_show_without_a_session_and_are_told_of_until_they_are_collecte
     assert_eq!(told(&mut state, 0, 1), (1, vec![]));
 }
 
+/// Tells of kilns that make the same: whose, which, how many run and are done, and when the last was. Returns what the
+/// notifications say: which one it is, the kiln, whose, and how much.
+fn kilns(
+    state: &mut State,
+    second: i64,
+    told: &[(&str, &str, i32, i32, i64)],
+) -> Vec<(String, Option<String>, Option<String>, i64)> {
+    let now = START + second * 1_000;
+    let crafts = told
+        .iter()
+        .map(|&(account, kiln, running, done, done_at)| PassiveCrafts {
+            account: account.to_owned(),
+            place: account.parse().ok(),
+            building: kiln.to_owned(),
+            building_name: format!("Kiln {kiln}"),
+            recipe: 70,
+            item: "7".to_owned(),
+            quantity: 4,
+            queued: 0,
+            running,
+            done,
+            next_at_ms: None,
+            last_at_ms: None,
+            done_at_ms: (done > 0).then_some(START + done_at * 1_000),
+        });
+    let crafts = SocketEvent::Passive(crafts.collect(), Vec::new());
+    tell(state, Answer::Socket(crafts), now);
+    let notices = state.overlay(now).notices.into_iter();
+    let notices = notices.map(|it| (it.id, it.building, it.account, it.quantity.unwrap()));
+    notices.collect()
+}
+
+#[test]
+fn crafts_of_one_item_done_within_a_minute_are_one_notification_that_sounds_once() {
+    let mut state = online();
+    let miri = Account {
+        id: "2".to_owned(),
+        name: "Miri".to_owned(),
+    };
+    state.meet([miri].iter(), true);
+    let wrenna = || Some("Wrenna".to_owned());
+    let (a, b) = (("1", "a", 0, 1, 2), ("1", "b", 0, 1, 20));
+    let running = [
+        ("1", "a", 1, 0, 0),
+        ("1", "b", 1, 0, 0),
+        ("2", "c", 1, 0, 0),
+    ];
+    assert_eq!(kilns(&mut state, 1, &running), []);
+    let first = kilns(&mut state, 2, &[a, running[1], running[2]]);
+    let id = first[0].0.clone();
+    let kiln = |name: &str| Some(format!("Kiln {name}"));
+    assert_eq!(first, [(id.clone(), kiln("a"), wrenna(), 4)]);
+    let rings = state.bell.rings();
+
+    // No kiln is named for two, and everybody is.
+    let both = kilns(&mut state, 20, &[a, b, running[2]]);
+    assert_eq!(both, [(id.clone(), None, wrenna(), 8)]);
+    let all = kilns(&mut state, 61, &[a, b, ("2", "c", 0, 1, 61)]);
+    let names = Some("Wrenna, Miri".to_owned());
+    assert_eq!(all, [(id.clone(), None, names, 12)]);
+    assert_eq!(state.bell.rings(), rings);
+
+    // One is collected, and more is placed in another.
+    let rest = kilns(&mut state, 61, &[b, ("2", "c", 1, 1, 61)]);
+    assert_eq!(rest, [(id.clone(), kiln("b"), wrenna(), 4)]);
+    // A minute after the first, not after the last.
+    let later = kilns(&mut state, 62, &[b, ("2", "c", 0, 2, 62)]);
+    assert_eq!((later.len(), later[0].3, later[1].3), (2, 8, 4));
+    assert_eq!(later[1].0, id);
+    assert_eq!(state.bell.rings(), rings + 1);
+    assert_eq!(kilns(&mut state, 63, &[]), []);
+}
+
+#[test]
+fn what_is_done_after_a_notification_was_dismissed_is_told_of_alone() {
+    let mut state = online();
+    let a = ("1", "a", 0, 2, 2);
+    kilns(&mut state, 1, &[("1", "a", 2, 0, 0), ("1", "b", 1, 0, 0)]);
+    let first = kilns(&mut state, 2, &[a, ("1", "b", 1, 0, 0)]);
+    let seen = state.overlay(START + 2_000).notices.remove(0);
+    let (id, at_ms) = (seen.id, seen.at_ms);
+    let dismissed = Input::DismissNotices(vec![Seen { id, at_ms }]);
+    state.apply(dismissed, START + 2_000);
+    assert_eq!(kilns(&mut state, 3, &[a, ("1", "b", 1, 0, 0)]), []);
+
+    let b = ("1", "b", 0, 1, 10);
+    let second = kilns(&mut state, 10, &[a, b]);
+    assert_eq!((second.len(), second[0].3), (1, 4));
+    assert_ne!(second[0].0, first[0].0);
+}
+
+#[test]
+fn crafts_things_that_grew_and_buildings_with_several_items_are_apart() {
+    let mut state = online();
+    let mut read = |second: i64, is_done: bool| {
+        let (running, done) = if is_done { (0, 1) } else { (1, 0) };
+        let now = START + second * 1_000;
+        let craft = |building: &str, item: &str| PassiveCrafts {
+            account: "1".to_owned(),
+            place: Some(0),
+            building: building.to_owned(),
+            building_name: "Kiln".to_owned(),
+            recipe: item.parse().unwrap(),
+            item: item.to_owned(),
+            quantity: 4,
+            queued: 0,
+            running,
+            done,
+            next_at_ms: None,
+            last_at_ms: None,
+            done_at_ms: is_done.then_some(now),
+        };
+        let several = [("b", "7"), ("b", "8"), ("c", "7"), ("c", "8")];
+        let crafts = several.iter().chain(&[("a", "7"), ("d", "8")]);
+        let crafts = crafts.map(|(building, item)| craft(building, item));
+        let grown = Growing {
+            account: "1".to_owned(),
+            place: Some(0),
+            placed: 9,
+            item: "7".to_owned(),
+            growing: running,
+            waiting: 0,
+            ready: done,
+            needs: None,
+            needs_each: Vec::new(),
+            next_at_ms: None,
+            last_at_ms: None,
+        };
+        let told = SocketEvent::Passive(crafts.collect(), vec![grown]);
+        tell(&mut state, Answer::Socket(told), now);
+        state.overlay(now).notices.len()
+    };
+    assert_eq!(read(1, false), 0);
+    // Item 7, item 8, each building with both, and what grew.
+    assert_eq!(read(2, true), 5);
+}
+
 #[test]
 fn what_grew_is_told_of_until_it_is_harvested() {
     let mut state = online();
@@ -330,10 +467,10 @@ fn what_grew_is_told_of_until_it_is_harvested() {
         let notices = notices.map(|it| (it.grown, it.account, it.building, it.quantity));
         notices.collect::<Vec<_>>()
     };
-    let ready = &(true, Some("Wrenna".to_owned()), None, Some(4));
+    let ready = |count| [(true, Some("Wrenna".to_owned()), None, Some(count))];
     assert_eq!(told(&mut state, 4, 0), []);
-    assert_eq!(told(&mut state, 0, 4), std::slice::from_ref(ready));
-    assert_eq!(told(&mut state, 0, 1), std::slice::from_ref(ready));
+    assert_eq!(told(&mut state, 0, 4), ready(4));
+    assert_eq!(told(&mut state, 0, 1), ready(1));
     assert_eq!(told(&mut state, 0, 0), []);
     state.settings.alerts.passive = false;
     told(&mut state, 1, 0);

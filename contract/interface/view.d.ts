@@ -136,7 +136,8 @@ export type CardKind =
    * All of an account's passive crafts at a building are done and wait there: `account`, `place` and `building`. If all give
    * the same, that is `item`, and `quantity` how much; else `item` is null, and `quantity` how many crafts. With `grown`: all of
    * a kind that an account has placed are ready. `item` is what they mainly give, `quantity` how many of them there are, and
-   * `building` is null.
+   * `building` is null. Those of several buildings or accounts
+   * can be in one: `building` and `place` are then null, `account` has all the names, and `quantity` can change while `atMs` stays.
    */
   | "passiveDone"
   | "site";

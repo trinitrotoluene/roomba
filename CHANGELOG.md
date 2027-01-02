@@ -3,6 +3,11 @@
 <!-- The program shows the part about its own version in Settings, under About, as plain text: a heading that is the version alone, and
 one line for each thing. -->
 
+## Next
+
+- Passive crafts of the same item that finish within a minute are now one notification, and its count goes up. The same is true for
+  crops and other things that grow. If you dismiss the notification, the crafts that finish later come in a new one
+
 ## 0.9.5
 
 - You now sign in with your own browser: click "Sign in", then "Approve" on the page that opens. If you are signed in to RumTerm there,

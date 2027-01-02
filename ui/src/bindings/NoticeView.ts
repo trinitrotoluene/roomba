@@ -5,7 +5,7 @@ import type { ItemView } from "./ItemView";
 
 export type NoticeView = { id: string, 
 /**
- * Raised, or last added to.
+ * Raised, or last added to. Passive crafts are added without a change of it.
  */
 atMs: number, kind: CardKind, 
 /**
